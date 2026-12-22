@@ -24,7 +24,7 @@ Built as a graduation project.
 | Layer     | Technology                                        |
 |-----------|---------------------------------------------------|
 | Frontend  | Next.js, React, react-hot-toast, React Context    |
-| Backend   | Java, Spring Boot, Spring Security (JWT), Gradle, Swagger |
+| Backend   | Java, Spring Boot, Spring Security (JWT), Maven, Swagger |
 | Database  | MySQL                                             |
 | Voice     | Speech recognition via the Web Speech API (Google speech service in Chrome) |
 
@@ -35,7 +35,7 @@ Built as a graduation project.
 ```
 .
 ├── BACKEND/
-│   ├── demo/                          # Spring Boot application (Gradle)
+│   ├── demo/                          # Spring Boot application (Maven)
 │   │   ├── assets/                    # Product images (Clothes, Electronics, Groceries)
 │   │   ├── src/main/java/com/example/ecodb/
 │   │   │   ├── config/                # Security, Swagger, web and async config, data initializer
@@ -49,8 +49,8 @@ Built as a graduation project.
 │   │   │   └── util/
 │   │   ├── src/main/resources/
 │   │   │   └── application.properties
-│   │   ├── build.gradle
-│   │   └── gradlew / gradlew.bat
+│   │   ├── pom.xml
+│   │   └── mvnw / mvnw.cmd
 │   └── uploads/products/              # Uploaded product images
 ├── DATABASE/
 │   ├── UPDATED_ADMIN_DBCODE.sql       # MySQL schema + seed data
@@ -79,7 +79,7 @@ Built as a graduation project.
 ### Prerequisites
 
 - Java 17+ (or the version your project targets)
-- Gradle (the included Gradle wrapper is enough)
+- Maven (the included Maven wrapper is enough)
 - Node.js 18+ and npm
 - MySQL 8+
 - A Chromium-based browser (Chrome recommended) with a working microphone
@@ -94,13 +94,13 @@ mysql -u root -p < DATABASE/UPDATED_ADMIN_DBCODE.sql
 
 You can also open the file in MySQL Workbench and execute it.
 
-### 2. Backend (Spring Boot + Gradle)
+### 2. Backend (Spring Boot + Maven)
 
 The backend's `application.properties` is already configured with local `localhost` links, so no extra setup is needed. If your local MySQL username or password differ from the ones in that file, update them there.
 
 ```bash
 cd BACKEND/demo
-./gradlew bootRun        # on Windows: gradlew.bat bootRun
+./mvnw spring-boot:run   # on Windows: mvnw.cmd spring-boot:run
 ```
 
 The API starts on `http://localhost:8080` by default.
