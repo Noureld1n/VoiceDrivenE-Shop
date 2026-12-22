@@ -38,7 +38,7 @@ Built as a graduation project.
 │   ├── demo/                          # Spring Boot application (Maven)
 │   │   ├── assets/                    # Product images (Clothes, Electronics, Groceries)
 │   │   ├── src/main/java/com/example/ecodb/
-│   │   │   ├── config/                # Security, Swagger, web and async config, data initializer
+│   │   │   ├── config/                # Security, Swagger, web and async config, startup database check
 │   │   │   ├── Controller/            # REST controllers (auth, products, cart, orders, ...)
 │   │   │   ├── dto/                   # Request / response objects
 │   │   │   ├── exception/             # Global exception handling
@@ -49,13 +49,14 @@ Built as a graduation project.
 │   │   │   └── util/
 │   │   ├── src/main/resources/
 │   │   │   ├── application.properties       # MySQL, JWT, mail, upload and logging settings
-│   │   │   └── application-test.properties  # In-memory H2 database used by the tests
+│   │   │   ├── application-test.properties  # In-memory H2 database used by the tests
+│   │   │   └── db/migration/          # Flyway scripts: V1 schema, V2 seed data (run automatically)
 │   │   ├── src/test/java/             # Spring Boot context test
 │   │   ├── pom.xml                    # Maven build
 │   │   └── mvnw / mvnw.cmd            # Maven wrapper (no Maven install needed)
 │   └── uploads/products/              # Product images served at /uploads/products/...
 ├── DATABASE/
-│   ├── DataBase.sql                   # MySQL schema + seed data (categories, admins, products)
+│   ├── DataBase.sql                   # Standalone copy of the schema + seed (optional, for manual resets)
 │   ├── FinalGPSchema.mwb              # MySQL Workbench model
 │   └── MysqlSchema.png, class digram.png, Schemas/   # Database and class diagrams
 └── ecommerce/                         # Next.js frontend
@@ -88,17 +89,17 @@ Built as a graduation project.
 
 ### 1. Database
 
-The schema and seed data are included in a single script. Run it against your local MySQL server:
+Only MySQL needs to be running; **the backend creates and seeds the database itself** on first start, using [Flyway](https://flywaydb.org/):
 
-```bash
-mysql -u root -p < DATABASE/DataBase.sql
-```
+1. The connection URL has `createDatabaseIfNotExist=true`, so an empty `ecodb` database is created if missing.
+2. Flyway runs the scripts in `BACKEND/demo/src/main/resources/db/migration/`:
+   - `V1__create_schema.sql`: creates the tables
+   - `V2__seed_data.sql`: loads the categories, the 40 products (their images are already in `BACKEND/uploads/products/`) and three admin accounts
+3. Flyway records each script in a `flyway_schema_history` table, so it runs **only once**. Restarting the backend never duplicates or overwrites data.
 
-You can also open the file in MySQL Workbench and execute it.
+On startup the log shows `Database ready: 3 categories, 3 admins, 40 products`.
 
-> ⚠️ The script **drops and recreates** the `ecodb` database, so any existing data in it is lost.
-
-It creates the categories, the 40 original products (their images are already in `BACKEND/uploads/products/`) and three admin accounts:
+Seeded admin accounts:
 
 | Email                | Password   |
 |----------------------|------------|
@@ -107,6 +108,12 @@ It creates the categories, the 40 original products (their images are already in
 | `newadmin@ecodb.com` | `admin123` |
 
 Customer accounts are created through the **Register** page.
+
+**Already have an `ecodb` database** (for example, loaded from `DATABASE/DataBase.sql`)? Flyway detects that it is not empty, marks it as already up to date, and leaves your data untouched.
+
+**Reset to the original data:** drop the database (`DROP DATABASE ecodb;`) and restart the backend.
+
+**Changing the schema or seed data later:** add a new script such as `V3__add_discount_column.sql` to `db/migration/`. Never edit a script that has already run: Flyway checks them and refuses to start if one changed. Hibernate is set to `ddl-auto=validate`, so it checks that the entities match the tables but never changes them itself.
 
 ### 2. Backend (Spring Boot + Maven)
 
@@ -151,6 +158,8 @@ Open `http://localhost:3000`.
 
 - **Product images don't show:** the backend is not running from `BACKEND/` (see the note in step 2).
 - **Backend fails with `Communications link failure` / `Access denied`:** MySQL is not running, or the username/password in `application.properties` are wrong.
+- **Backend fails with `Validate failed: Migrations have failed validation` / `checksum mismatch`:** a script in `db/migration/` that already ran was edited. Undo the edit and put the change in a new `V3__...sql` script, or reset the database (see step 1).
+- **Backend fails with `Schema-validation: missing column/table`:** an entity was changed without a matching migration. Add a `V3__...sql` script that makes the same change to the tables.
 - **Port already in use:** another app is using `8080` (backend) or `3000` (frontend). Stop it, or pick another port: for the backend change `server.port` in `application.properties` (and update `NEXT_PUBLIC_API_URL` in `ecommerce/.env.local` to match); for the frontend run `npm run dev -- -p 3001`.
 - **Voice control does nothing:** use Chrome, allow microphone access, and open the site on `localhost` (speech recognition needs a secure context).
 
