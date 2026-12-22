@@ -17,8 +17,8 @@
   gap: 0.5rem;
   padding: 0.5rem 1rem;
   border: none;
-  background: #f5f5f5;
-  border-radius: 4px;
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
   cursor: pointer;
   transition: background-color 0.2s;
 }
@@ -28,9 +28,9 @@
 }
 
 .addressesContent {
-  background: white;
-  border-radius: 8px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
   padding: 2rem;
 }
 
@@ -46,7 +46,7 @@
   background: #4a90e2;
   color: white;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   font-weight: 500;
   transition: background-color 0.2s;
@@ -57,8 +57,8 @@
 }
 
 .addressFormSection {
-  background: #f8f9fa;
-  border-radius: 8px;
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
   padding: 2rem;
   margin-bottom: 2rem;
 }
@@ -90,8 +90,8 @@
 
 .formInput {
   padding: 0.75rem;
-  border: 1px solid #ddd;
-  border-radius: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
   font-size: 1rem;
   transition: border-color 0.2s;
 }
@@ -117,9 +117,9 @@
 
 .cancelBtn {
   padding: 0.75rem 1.5rem;
-  background: #f5f5f5;
+  background: var(--surface-2);
   border: none;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   transition: background-color 0.2s;
 }
@@ -133,7 +133,7 @@
   background: #4a90e2;
   color: white;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   transition: background-color 0.2s;
 }
@@ -155,11 +155,11 @@
 }
 
 .addressCard {
-  background: white;
-  border-radius: 8px;
+  background: var(--surface);
+  border-radius: var(--radius-sm);
   padding: 1.5rem;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-  border: 1px solid #eee;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border);
   transition: transform 0.2s, box-shadow 0.2s;
 }
 
@@ -190,7 +190,7 @@
   background: #4a90e2;
   color: white;
   padding: 0.25rem 0.5rem;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   font-size: 0.875rem;
 }
 
@@ -204,7 +204,7 @@
 .setDefaultBtn {
   padding: 0.5rem;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   transition: background-color 0.2s;
   display: flex;
@@ -213,7 +213,7 @@
 }
 
 .editAddressBtn {
-  background: #f0f0f0;
+  background: var(--surface-3);
 }
 
 .editAddressBtn:hover {
@@ -251,7 +251,7 @@
 .noAddresses {
   text-align: center;
   padding: 3rem 1rem;
-  color: #666;
+  color: var(--text-muted);
 }
 
 .noAddresses h3 {
@@ -262,5 +262,5 @@
 .loading {
   text-align: center;
   padding: 2rem;
-  color: #666;
+  color: var(--text-muted);
 }

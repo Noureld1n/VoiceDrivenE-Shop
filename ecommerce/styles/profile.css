@@ -5,9 +5,9 @@
   max-width: 1000px;
   margin: 2rem auto;
   padding: 2rem;
-  background: white;
-  border-radius: 15px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
 }
 
 /* Profile Header */
@@ -16,7 +16,7 @@
   align-items: center;
   margin-bottom: 2rem;
   padding-bottom: 1.5rem;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--border);
   position: relative;
 }
 
@@ -28,7 +28,7 @@
   width: 120px;
   height: 3px;
   background: linear-gradient(90deg, #f02d34, transparent);
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
 }
 
 .profile-icon {
@@ -40,10 +40,10 @@
   align-items: center;
   justify-content: center;
   margin-right: 1.5rem;
-  color: #324d67;
+  color: var(--heading);
   position: relative;
   overflow: hidden;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+  box-shadow: var(--shadow-md);
   transition: all 0.3s ease;
 }
 
@@ -54,7 +54,7 @@
 }
 
 .profile-header h1 {
-  color: #324d67;
+  color: var(--heading);
   font-size: 2rem;
   font-weight: 700;
   margin: 0;
@@ -69,10 +69,10 @@
 
 /* Profile Sections */
 .profile-section {
-  background: #fafafa;
-  border-radius: 10px;
+  background: var(--surface-2);
+  border-radius: var(--radius-md);
   padding: 1.5rem;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+  box-shadow: var(--shadow-md);
 }
 
 .section-header {
@@ -85,7 +85,7 @@
 }
 
 .section-header h2 {
-  color: #324d67;
+  color: var(--heading);
   font-size: 1.5rem;
   font-weight: 600;
   margin: 0;
@@ -108,7 +108,7 @@
 
 .edit-btn {
   background: transparent;
-  color: #324d67;
+  color: var(--heading);
   border: 1px solid #324d67;
 }
 
@@ -144,12 +144,12 @@
 
 .cancel-btn {
   background: transparent;
-  color: #666;
-  border: 1px solid #e0e0e0;
+  color: var(--text-muted);
+  border: 1px solid var(--border);
 }
 
 .cancel-btn:hover {
-  background: #f0f0f0;
+  background: var(--surface-3);
   transform: translateY(-2px);
 }
 
@@ -170,7 +170,7 @@
 .form-group label {
   font-weight: 500;
   margin-bottom: 0.5rem;
-  color: #324d67;
+  color: var(--heading);
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -178,11 +178,11 @@
 
 .form-input {
   padding: 0.75rem 1rem;
-  border-radius: 8px;
-  border: 2px solid #e0e0e0;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--border);
   font-size: 1rem;
   transition: all 0.3s ease;
-  background-color: white;
+  background-color: var(--surface);
 }
 
 .form-input:focus {
@@ -206,37 +206,37 @@
   grid-column: 1 / -1;
   margin-bottom: 1rem;
   padding: 1rem;
-  background: #f0f0f0;
-  border-radius: 8px;
-  color: #555;
+  background: var(--surface-3);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
 }
 
 .password-requirements {
   grid-column: 1 / -1;
   margin: 0.5rem 0 1rem;
   padding: 1rem;
-  background: #f8f8f8;
-  border-radius: 8px;
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
   border-left: 3px solid #f02d34;
 }
 
 .password-requirements h4 {
   margin-top: 0;
-  color: #324d67;
+  color: var(--heading);
   font-weight: 600;
 }
 
 .password-requirements ul {
   margin: 0.5rem 0 0;
   padding-left: 1.5rem;
-  color: #555;
+  color: var(--text-muted);
 }
 
 .password-match {
   grid-column: 1 / -1;
   padding: 0.5rem 1rem;
   margin-top: 0.5rem;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   font-weight: 500;
 }
 
@@ -259,13 +259,13 @@
 }
 
 .nav-item {
-  background: white;
-  border-radius: 10px;
+  background: var(--surface);
+  border-radius: var(--radius-md);
   padding: 1.5rem;
   cursor: pointer;
   transition: all 0.3s ease;
   border: 1px solid #eaeaea;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+  box-shadow: var(--shadow-md);
   display: flex;
   align-items: center;
   gap: 1rem;
@@ -301,13 +301,13 @@
 }
 
 .nav-item h3 {
-  color: #324d67;
+  color: var(--heading);
   margin: 0 0 0.5rem;
   font-weight: 600;
 }
 
 .nav-item p {
-  color: #666;
+  color: var(--text-muted);
   margin: 0;
   font-size: 0.9rem;
 }

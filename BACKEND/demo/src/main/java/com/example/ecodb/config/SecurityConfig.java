@@ -52,6 +52,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/health").permitAll()
                 .requestMatchers("/api/products").permitAll()
                 .requestMatchers("/api/products/*").permitAll() // Allow public access to individual products
+                .requestMatchers("/api/products/category/*").permitAll() // Browsing a category must work without login
                 .requestMatchers("/api/products/*/reviews").permitAll() // Allow public access to product reviews
                 .requestMatchers("/api/reviews/product/*").permitAll() // Allow public access to product reviews
                 .requestMatchers("/api/categories/**").permitAll()

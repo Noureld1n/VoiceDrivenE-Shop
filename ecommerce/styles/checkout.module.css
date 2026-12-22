@@ -17,23 +17,23 @@
   gap: 0.5rem;
   padding: 0.5rem 1rem;
   border: none;
-  background: #f5f5f5;
-  border-radius: 8px;
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
   cursor: pointer;
   transition: all 0.3s ease;
   font-size: 1rem;
-  color: #324d67;
+  color: var(--heading);
 }
 
 .back-button:hover {
-  background: #e9ecef;
+  background: var(--surface-3);
   transform: translateY(-2px);
 }
 
 .checkout-header h1 {
   font-size: 2rem;
   font-weight: 600;
-  color: #324d67;
+  color: var(--heading);
   margin: 0;
 }
 
@@ -45,9 +45,9 @@
 }
 
 .checkout-main {
-  background: white;
-  border-radius: 15px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
   overflow: hidden;
 }
 
@@ -57,7 +57,7 @@
 
 .checkout-section h2 {
   font-size: 1.5rem;
-  color: #324d67;
+  color: var(--heading);
   margin: 0 0 1.5rem 0;
 }
 
@@ -73,8 +73,8 @@
   align-items: flex-start;
   gap: 1rem;
   padding: 1rem;
-  border: 2px solid #e9ecef;
-  border-radius: 10px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-md);
   cursor: pointer;
   transition: all 0.3s ease;
 }
@@ -91,15 +91,15 @@
 
 .address-details p {
   margin: 0.25rem 0;
-  color: #4a5568;
+  color: var(--text-muted);
 }
 
 .add-address-btn {
   width: 100%;
   padding: 1rem;
-  border: 2px dashed #e9ecef;
+  border: 2px dashed var(--border);
   background: transparent;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   color: #f02d34;
   font-weight: 500;
   cursor: pointer;
@@ -115,7 +115,7 @@
 .address-form {
   margin-top: 1.5rem;
   padding-top: 1.5rem;
-  border-top: 1px solid #e9ecef;
+  border-top: 1px solid var(--border);
 }
 
 .form-group {
@@ -134,8 +134,8 @@
 .form-row select {
   width: 100%;
   padding: 0.75rem 1rem;
-  border: 2px solid #e9ecef;
-  border-radius: 8px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-sm);
   font-size: 1rem;
   transition: all 0.3s ease;
 }
@@ -153,7 +153,7 @@
   color: white;
   border: none;
   padding: 0.75rem 1.5rem;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   font-weight: 500;
   cursor: pointer;
   transition: all 0.3s ease;
@@ -173,15 +173,15 @@
 }
 
 .order-summary {
-  background: white;
-  border-radius: 15px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
   padding: 1.5rem;
 }
 
 .order-summary h3 {
   font-size: 1.25rem;
-  color: #324d67;
+  color: var(--heading);
   margin: 0 0 1.5rem 0;
 }
 
@@ -198,12 +198,12 @@
 
 .order-items::-webkit-scrollbar-track {
   background: #f1f1f1;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
 }
 
 .order-items::-webkit-scrollbar-thumb {
   background: #c1c1c1;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
 }
 
 .order-item {
@@ -211,7 +211,7 @@
   gap: 1rem;
   padding-bottom: 1rem;
   margin-bottom: 1rem;
-  border-bottom: 1px solid #e9ecef;
+  border-bottom: 1px solid var(--border);
 }
 
 .order-item:last-child {
@@ -223,7 +223,7 @@
   width: 80px;
   height: 80px;
   object-fit: cover;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
 }
 
 .order-item-details {
@@ -232,13 +232,13 @@
 
 .order-item-details h4 {
   font-size: 1rem;
-  color: #324d67;
+  color: var(--heading);
   margin: 0 0 0.5rem 0;
 }
 
 .order-item-details p {
   margin: 0.25rem 0;
-  color: #666;
+  color: var(--text-muted);
 }
 
 .order-item-price {
@@ -247,7 +247,7 @@
 }
 
 .order-totals {
-  border-top: 2px solid #e9ecef;
+  border-top: 2px solid var(--border);
   padding-top: 1rem;
   margin-top: 1rem;
 }
@@ -256,14 +256,14 @@
   display: flex;
   justify-content: space-between;
   margin-bottom: 0.75rem;
-  color: #4a5568;
+  color: var(--text-muted);
 }
 
 .total-final {
   font-size: 1.2rem;
-  color: #324d67;
+  color: var(--heading);
   padding-top: 0.75rem;
-  border-top: 1px solid #e9ecef;
+  border-top: 1px solid var(--border);
 }
 
 .place-order-btn {
@@ -272,7 +272,7 @@
   background: linear-gradient(135deg, #f02d34 0%, #d01e26 100%);
   color: white;
   border: none;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   font-size: 1.1rem;
   font-weight: 600;
   cursor: pointer;
@@ -296,9 +296,9 @@
 .no-addresses {
   text-align: center;
   padding: 2rem;
-  background: #f8f9fa;
-  border-radius: 10px;
-  color: #666;
+  background: var(--surface-2);
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
   margin-bottom: 1.5rem;
 }
 

@@ -17,23 +17,23 @@
   align-items: center;
   gap: 8px;
   background: none;
-  border: 1px solid #ddd;
+  border: 1px solid var(--border);
   padding: 10px 15px;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   transition: all 0.3s ease;
-  color: #333;
+  color: var(--text);
   font-size: 14px;
 }
 
 .backButton:hover {
-  background-color: #f5f5f5;
+  background-color: var(--surface-2);
   border-color: #ccc;
 }
 
 .orderDetailHeader h1 {
   margin: 0;
-  color: #333;
+  color: var(--text);
   font-size: 28px;
   font-weight: 600;
 }
@@ -46,11 +46,11 @@
 
 /* Order Summary Card */
 .orderSummaryCard {
-  background: white;
-  border-radius: 12px;
+  background: var(--surface);
+  border-radius: var(--radius-md);
   padding: 24px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  border: 1px solid #e1e5e9;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border);
 }
 
 .orderSummaryHeader {
@@ -62,14 +62,14 @@
 
 .orderInfo h2 {
   margin: 0 0 8px 0;
-  color: #333;
+  color: var(--text);
   font-size: 24px;
   font-weight: 600;
 }
 
 .orderDate {
   margin: 0;
-  color: #666;
+  color: var(--text-muted);
   font-size: 14px;
 }
 
@@ -78,7 +78,7 @@
   align-items: center;
   gap: 8px;
   padding: 8px 16px;
-  border-radius: 20px;
+  border-radius: var(--radius-lg);
   color: white;
   font-weight: 500;
   font-size: 14px;
@@ -95,7 +95,7 @@
   justify-content: space-between;
   align-items: center;
   padding: 8px 0;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--border);
 }
 
 .detailRow:last-child {
@@ -104,7 +104,7 @@
 
 .paymentStatus {
   padding: 4px 12px;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background-color: #e8f5e8;
   color: #2d5016;
   font-size: 12px;
@@ -113,53 +113,53 @@
 
 .trackingNumber {
   font-family: 'Courier New', monospace;
-  background-color: #f8f9fa;
+  background-color: var(--surface-2);
   padding: 4px 8px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   font-size: 12px;
 }
 
 /* Address Card */
 .addressCard {
-  background: white;
-  border-radius: 12px;
+  background: var(--surface);
+  border-radius: var(--radius-md);
   padding: 24px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  border: 1px solid #e1e5e9;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border);
 }
 
 .addressCard h3 {
   margin: 0 0 16px 0;
-  color: #333;
+  color: var(--text);
   font-size: 18px;
   font-weight: 600;
 }
 
 .addressDetails p {
   margin: 4px 0;
-  color: #555;
+  color: var(--text-muted);
   line-height: 1.5;
 }
 
 .addressType {
   font-size: 12px;
-  color: #888;
+  color: var(--text-muted);
   text-transform: uppercase;
   font-weight: 500;
 }
 
 /* Order Items Card */
 .orderItemsCard {
-  background: white;
-  border-radius: 12px;
+  background: var(--surface);
+  border-radius: var(--radius-md);
   padding: 24px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  border: 1px solid #e1e5e9;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border);
 }
 
 .orderItemsCard h3 {
   margin: 0 0 20px 0;
-  color: #333;
+  color: var(--text);
   font-size: 18px;
   font-weight: 600;
 }
@@ -174,17 +174,17 @@
   display: flex;
   gap: 16px;
   padding: 16px;
-  border: 1px solid #f0f0f0;
-  border-radius: 8px;
-  background-color: #fafafa;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-2);
 }
 
 .orderItemImage {
   width: 80px;
   height: 80px;
   object-fit: cover;
-  border-radius: 8px;
-  border: 1px solid #e1e5e9;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
 }
 
 .orderItemDetails {
@@ -193,14 +193,14 @@
 
 .orderItemDetails h4 {
   margin: 0 0 8px 0;
-  color: #333;
+  color: var(--text);
   font-size: 16px;
   font-weight: 500;
 }
 
 .itemDescription {
   margin: 0 0 12px 0;
-  color: #666;
+  color: var(--text-muted);
   font-size: 14px;
   line-height: 1.4;
   display: -webkit-box;
@@ -216,12 +216,12 @@
 }
 
 .itemInfo span {
-  color: #555;
+  color: var(--text-muted);
 }
 
 .itemInfo span:last-child {
   font-weight: 600;
-  color: #333;
+  color: var(--text);
 }
 
 /* Order Actions */
@@ -231,9 +231,9 @@
   justify-content: center;
   margin-top: 30px;
   padding: 20px;
-  background-color: #f8f9fa;
-  border-radius: 12px;
-  border: 1px solid #e9ecef;
+  background-color: var(--surface-2);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
 }
 
 .cancelButton {
@@ -241,7 +241,7 @@
   color: white;
   border: none;
   padding: 12px 24px;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   font-size: 14px;
   font-weight: 500;
@@ -260,7 +260,7 @@
   color: white;
   border: none;
   padding: 12px 24px;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   font-size: 14px;
   font-weight: 500;
@@ -280,15 +280,15 @@
   align-items: center;
   height: 300px;
   font-size: 18px;
-  color: #666;
+  color: var(--text-muted);
 }
 
 .error {
   text-align: center;
   padding: 40px;
-  background: white;
-  border-radius: 12px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  background: var(--surface);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
 }
 
 .error h2 {
@@ -297,7 +297,7 @@
 }
 
 .error p {
-  color: #666;
+  color: var(--text-muted);
   margin-bottom: 24px;
 }
 

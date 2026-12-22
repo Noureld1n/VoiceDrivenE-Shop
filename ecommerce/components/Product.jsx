@@ -113,7 +113,9 @@ const Product = ({ product, productNumber }) => {
                 }}
               />
             </div>
+            {product.categoryName && <span className='product-category'>{product.categoryName}</span>}
             <p className='product-name'>{productName}</p>
+            {product.description && <p className='product-description'>{product.description}</p>}
             <p className='product-price'>${productPrice}</p>
           </div>
         </a>

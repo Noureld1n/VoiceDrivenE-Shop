@@ -30,7 +30,7 @@ const FooterBanner = () => {
           <h4>Quick Links</h4>
           <ul className='footer-links'>
             <li><Link href="/products">All Products</Link></li>
-            <li><Link href="/categories">Categories</Link></li>
+            <li><Link href="/#shop-categories">Categories</Link></li>
             <li><Link href="/voice-search">Voice Search</Link></li>
             <li><Link href="/deals">Special Deals</Link></li>
             <li><Link href="/account">My Account</Link></li>

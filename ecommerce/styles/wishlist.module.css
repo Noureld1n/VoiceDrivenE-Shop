@@ -18,16 +18,16 @@
 }
 
 .wishlistHeader p {
-  color: #666;
+  color: var(--text-muted);
   margin: 0;
 }
 
 .emptyWishlist {
   text-align: center;
   padding: 4rem 1rem;
-  background: white;
-  border-radius: 8px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
 }
 
 .emptyIcon {
@@ -42,7 +42,7 @@
 }
 
 .emptyWishlist p {
-  color: #666;
+  color: var(--text-muted);
   margin-bottom: 2rem;
 }
 
@@ -51,7 +51,7 @@
   color: white;
   border: none;
   padding: 0.75rem 1.5rem;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   font-weight: 500;
   cursor: pointer;
   transition: background-color 0.2s;
@@ -62,18 +62,18 @@
 }
 
 .btnSecondary {
-  background: #f8f9fa;
-  color: #333;
-  border: 1px solid #ddd;
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
   padding: 0.75rem 1.5rem;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   font-weight: 500;
   cursor: pointer;
   transition: all 0.2s;
 }
 
 .btnSecondary:hover {
-  background: #e9ecef;
+  background: var(--surface-3);
   border-color: #ccc;
 }
 
@@ -88,9 +88,9 @@
 }
 
 .wishlistItem {
-  background: white;
-  border-radius: 8px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
   transition: transform 0.2s;
   overflow: hidden;
 }
@@ -102,7 +102,7 @@
 
 .productWrapper {
   padding: 0.75rem; /* Reduced padding */
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--border);
 }
 
 .productWrapper img {
@@ -123,7 +123,7 @@
   color: white;
   border: none;
   padding: 0.5rem 1rem; /* Smaller padding */
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   font-weight: 500;
   cursor: pointer;
   transition: background-color 0.2s;
@@ -140,7 +140,7 @@
   color: #dc3545;
   border: 1px solid #ffcdd2;
   padding: 0.5rem 1rem; /* Smaller padding */
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   font-weight: 500;
   cursor: pointer;
   transition: all 0.2s;
@@ -161,6 +161,6 @@
 }
 
 .loadingSpinner {
-  color: #666;
+  color: var(--text-muted);
   font-size: 1.1rem;
 }

@@ -57,7 +57,7 @@ const Categories = ({ onCategoryClick, selectedCategoryId }) => {
   };
 
   return (
-    <div className="categories-section">
+    <div className="categories-section" id="shop-categories">
       <div className="categories-header">
         <h2>Shop by Category</h2>
         <p>Browse our voice-enabled product categories</p>

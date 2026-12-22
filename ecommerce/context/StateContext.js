@@ -10,6 +10,7 @@ export const StateContext = ({ children }) => {
     const [showCart, setShowCart] = useState(false);
     const [qty, setQty] = useState(1);
     const [voiceCommandCategory, setVoiceCommandCategory] = useState(null); // Added for voice control
+    const [activeCategory, setActiveCategory] = useState('All Products'); // category shown on the home page, highlighted in the navbar
     
     // Backend integrated states
     const [cartItems, setCartItems] = useState([]);
@@ -353,6 +354,8 @@ export const StateContext = ({ children }) => {
               // Voice command category
             voiceCommandCategory,
             setVoiceCommandCategory,
+            activeCategory,
+            setActiveCategory,
 
             // Voice review control
             showAddReview,

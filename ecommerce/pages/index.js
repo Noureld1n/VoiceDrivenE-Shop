@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Product, FooterBanner, HerroBanner, Categories } from '../components';
+import { Product, HerroBanner, Categories, HighlightsStrip, VoiceHowTo } from '../components';
 import { useStateContext } from '../context/StateContext';
 import { api } from '../lib/client';
 
@@ -7,13 +7,18 @@ import { api } from '../lib/client';
 const pid = (p) => p?.productId ?? p?.id;
 
 const Home = () => {
-  const { products, loadProducts, loadCategories, voiceCommandCategory, setVoiceCommandCategory } = useStateContext();
+  const { products, loadProducts, loadCategories, voiceCommandCategory, setVoiceCommandCategory, setActiveCategory } = useStateContext();
   const [loading, setLoading] = useState(true);
   const [categories, setCategories] = useState([]);
   const [filteredProducts, setFilteredProducts] = useState([]);
   const [selectedCategoryId, setSelectedCategoryId] = useState(null);
   const [selectedCategoryName, setSelectedCategoryName] = useState('All Products');
   const [randomizedProducts, setRandomizedProducts] = useState([]);
+
+  // Keep the navbar highlight in step with whatever picked the category (navbar, category cards, voice, URL)
+  useEffect(() => {
+    setActiveCategory(selectedCategoryName);
+  }, [selectedCategoryName]);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -204,17 +209,20 @@ const Home = () => {
     return (
       <>
         <HerroBanner />
+        <HighlightsStrip />
         <Categories
           onCategoryClick={handleCategoryClick}
           selectedCategoryId={selectedCategoryId}
         />
-        <div className='products-heading'>
-          <h2>{selectedCategoryName}</h2>
-          <p>Discover our amazing collection</p>
-        </div>
-        <div className="loading-container">
-          <div className="loading-spinner">Loading products...</div>
-        </div>
+        <section className='page-section' id='shop-products'>
+          <div className='products-heading'>
+            <h2>{selectedCategoryName}</h2>
+            <p>Discover our amazing collection</p>
+          </div>
+          <div className="loading-container">
+            <div className="loading-spinner">Loading products...</div>
+          </div>
+        </section>
       </>
     );
   }
@@ -249,10 +257,12 @@ const Home = () => {
   return (
     <>
       <HerroBanner />
+      <HighlightsStrip />
       <Categories
         onCategoryClick={handleCategoryClick}
         selectedCategoryId={selectedCategoryId}
       />
+      <section className='page-section' id='shop-products'>
       <div className='products-heading'>
         <h2>{selectedCategoryName}</h2>
         <p>
@@ -282,6 +292,8 @@ const Home = () => {
           </div>
         )}
       </div>
+      </section>
+      <VoiceHowTo />
     </>
   );
 };

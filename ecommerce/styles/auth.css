@@ -5,15 +5,15 @@
   align-items: center;
   min-height: calc(100vh - 90px); /* Adjust for header height */
   padding: 40px 20px;
-  background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+  background: linear-gradient(135deg, var(--surface-2) 0%, var(--surface-3) 100%);
 }
 
 .auth-form {
   width: 100%;
   max-width: 500px;
-  background: white;
-  border-radius: 15px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
   padding: 40px;
   position: relative;
   overflow: hidden;
@@ -37,12 +37,12 @@
 .auth-header h1 {
   font-size: 2rem;
   font-weight: 700;
-  color: #324d67;
+  color: var(--heading);
   margin-bottom: 10px;
 }
 
 .auth-header p {
-  color: #666;
+  color: var(--text-muted);
   font-size: 1rem;
 }
 
@@ -65,25 +65,25 @@
   display: block;
   margin-bottom: 8px;
   font-weight: 500;
-  color: #324d67;
+  color: var(--heading);
 }
 
 .form-input {
   width: 100%;
   padding: 12px 15px;
-  border: 2px solid #e9ecef;
-  border-radius: 10px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-md);
   font-size: 16px;
   transition: all 0.3s ease;
   outline: none;
-  color: #333;
-  background: #f8f9fa;
+  color: var(--text);
+  background: var(--surface-2);
 }
 
 .form-input:focus {
   border-color: #f02d34;
   box-shadow: 0 0 0 3px rgba(240, 45, 52, 0.1);
-  background: white;
+  background: var(--surface);
 }
 
 .form-input::placeholder {
@@ -120,7 +120,7 @@
   background: linear-gradient(135deg, #f02d34 0%, #d01e26 100%);
   color: white;
   border: none;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   font-size: 1rem;
   font-weight: 600;
   cursor: pointer;
@@ -144,12 +144,12 @@
 .auth-footer {
   text-align: center;
   padding-top: 20px;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--border);
   margin-top: 20px;
 }
 
 .auth-footer p {
-  color: #666;
+  color: var(--text-muted);
   font-size: 0.95rem;
 }
 

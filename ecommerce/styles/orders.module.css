@@ -17,8 +17,8 @@
   gap: 0.5rem;
   padding: 0.5rem 1rem;
   border: none;
-  background: #f5f5f5;
-  border-radius: 4px;
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
   cursor: pointer;
   transition: background-color 0.2s;
 }
@@ -28,9 +28,9 @@
 }
 
 .ordersContent {
-  background: white;
-  border-radius: 8px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
   padding: 2rem;
 }
 
@@ -42,11 +42,11 @@
 .noOrders h2 {
   font-size: 1.5rem;
   margin-bottom: 1rem;
-  color: #333;
+  color: var(--text);
 }
 
 .noOrders p {
-  color: #666;
+  color: var(--text-muted);
   margin-bottom: 2rem;
 }
 
@@ -56,7 +56,7 @@
   background: #4a90e2;
   color: white;
   text-decoration: none;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   transition: background-color 0.2s;
 }
 
@@ -71,9 +71,9 @@
 }
 
 .orderCard {
-  background: white;
-  border-radius: 8px;
-  border: 1px solid #eee;
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
   overflow: hidden;
   transition: transform 0.2s, box-shadow 0.2s;
 }
@@ -85,28 +85,28 @@
 
 .orderHeader {
   padding: 1.5rem;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--border);
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: #f8f9fa;
+  background: var(--surface-2);
 }
 
 .orderInfo h3 {
   font-size: 1.1rem;
   margin: 0 0 0.5rem 0;
-  color: #333;
+  color: var(--text);
 }
 
 .orderDate {
-  color: #666;
+  color: var(--text-muted);
   font-size: 0.9rem;
   margin: 0;
 }
 
 .statusBadge {
   padding: 0.5rem 1rem;
-  border-radius: 20px;
+  border-radius: var(--radius-lg);
   color: white;
   font-size: 0.9rem;
   font-weight: 500;
@@ -123,15 +123,15 @@
   display: flex;
   gap: 1rem;
   padding: 1rem;
-  background: #f8f9fa;
-  border-radius: 4px;
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
 }
 
 .orderItemImage {
   width: 80px;
   height: 80px;
   object-fit: cover;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
 }
 
 .orderItemDetails {
@@ -141,40 +141,40 @@
 .orderItemDetails h4 {
   margin: 0 0 0.5rem 0;
   font-size: 1rem;
-  color: #333;
+  color: var(--text);
 }
 
 .orderItemDetails p {
   margin: 0.25rem 0;
-  color: #666;
+  color: var(--text-muted);
 }
 
 .itemPrice {
   font-weight: 500;
-  color: #333;
+  color: var(--text);
 }
 
 .moreItems {
   text-align: center;
   padding: 0.5rem;
-  background: #f8f9fa;
-  border-radius: 4px;
-  color: #666;
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
   font-size: 0.9rem;
 }
 
 .orderFooter {
   padding: 1.5rem;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--border);
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: #f8f9fa;
+  background: var(--surface-2);
 }
 
 .orderTotal {
   font-size: 1.1rem;
-  color: #333;
+  color: var(--text);
 }
 
 .orderActions {
@@ -191,7 +191,7 @@
   background: #4a90e2;
   color: white;
   text-decoration: none;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   transition: background-color 0.2s;
   border: none;
   cursor: pointer;
@@ -211,7 +211,7 @@
   background: #e74c3c;
   color: white;
   text-decoration: none;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   transition: background-color 0.2s;
   border: none;
   cursor: pointer;
@@ -234,7 +234,7 @@
   align-items: center;
   min-height: 300px;
   font-size: 1.1rem;
-  color: #666;
+  color: var(--text-muted);
 }
 
 /* Responsive design */

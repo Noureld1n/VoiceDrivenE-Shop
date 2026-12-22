@@ -50,12 +50,12 @@
 
 .category-products-header h3 {
   font-size: 2rem;
-  color: #324d67;
+  color: var(--heading);
   margin-bottom: 0.5rem;
 }
 
 .category-products-header p {
-  color: #666;
+  color: var(--text-muted);
   font-size: 1rem;
 }
 
@@ -75,7 +75,7 @@
 
 .loading-spinner {
   font-size: 1.2rem;
-  color: #666;
+  color: var(--text-muted);
   display: flex;
   align-items: center;
   gap: 1rem;
@@ -105,7 +105,7 @@
 
 .no-products-message p {
   font-size: 1.2rem;
-  color: #666;
+  color: var(--text-muted);
   margin-bottom: 1.5rem;
 }
 

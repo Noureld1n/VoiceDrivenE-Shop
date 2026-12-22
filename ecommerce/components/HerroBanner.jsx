@@ -14,7 +14,7 @@ const HerroBanner = () => {
       subtitle: 'Hands-Free Experience',
       description: 'Shop effortlessly with voice commands. Perfect for multitasking or when your hands are busy.',
       buttonText: 'Try Voice Shopping',
-      buttonLink: '/products'
+      buttonLink: '/#voice-guide'
     },
     {
       id: 2,
@@ -23,7 +23,7 @@ const HerroBanner = () => {
       subtitle: 'For Everyone',
       description: 'Designed for those who can\'t use their hands. Navigate, search, and purchase using only your voice.',
       buttonText: 'Learn More',
-      buttonLink: '/products'
+      buttonLink: '/#voice-guide'
     },
     {
       id: 3,
@@ -32,7 +32,7 @@ const HerroBanner = () => {
       subtitle: 'Voice Commands',
       description: 'Speed up your shopping experience. Say what you need and let our AI handle the rest.',
       buttonText: 'Start Shopping',
-      buttonLink: '/products'
+      buttonLink: '/#shop-products'
     },
     {
       id: 4,
@@ -41,7 +41,7 @@ const HerroBanner = () => {
       subtitle: 'Empowering All Users',
       description: 'Breaking barriers with voice-controlled e-commerce. Shopping made accessible for every ability.',
       buttonText: 'Explore Features',
-      buttonLink: '/products'
+      buttonLink: '/#voice-guide'
     },
     {
       id: 5,
@@ -50,7 +50,7 @@ const HerroBanner = () => {
       subtitle: 'Voice Shopping Revolution',
       description: 'Simply speak your needs and discover products instantly. The future of accessible shopping is here.',
       buttonText: 'Voice Search Now',
-      buttonLink: '/products'
+      buttonLink: '/#shop-categories'
     }
   ];
 
@@ -83,9 +83,7 @@ const HerroBanner = () => {
         {slides.map((slide, index) => (
           <div
             key={slide.id}
-            className={`slide ${index === currentSlide ? 'active' : ''}`}            style={{
-              backgroundImage: `linear-gradient(rgba(0, 0, 0, 0.2), rgba(0, 0, 0, 0.2)), url(${slide.image})`
-            }}
+            className={`slide ${index === currentSlide ? 'active' : ''}`}
           >
             <div className="slide-content">
               <div className="slide-text">
@@ -97,6 +95,8 @@ const HerroBanner = () => {
                 </Link>
               </div>
             </div>
+            {/* Photos are square: shown whole in their own panel instead of cropped as a wide background */}
+            <div className="slide-media" style={{ backgroundImage: `url(${slide.image})` }} />
           </div>
         ))}
       </div>
