@@ -314,7 +314,7 @@ const Reviews = ({ productId }) => {
       {/* Add styles for voice review status indicator */}
       <style jsx>{`
         .voice-review-status {
-          background-color: #f8f0ff;
+          background-color: rgba(138, 43, 226, 0.08);
           border-left: 4px solid #8a2be2;
           padding: 10px 15px;
           margin-bottom: 20px;
@@ -345,7 +345,7 @@ const Reviews = ({ productId }) => {
         }
         
         input.voice-active, textarea.voice-active {
-          background-color: #f8f0ff;
+          background-color: rgba(138, 43, 226, 0.08);
         }
         
         label.voice-active {
@@ -356,7 +356,7 @@ const Reviews = ({ productId }) => {
         .star-rating-input.voice-active {
           padding: 5px;
           border-radius: 4px;
-          background-color: #f8f0ff;
+          background-color: rgba(138, 43, 226, 0.08);
         }
 
         .voice-action-btn {
@@ -380,13 +380,13 @@ const Reviews = ({ productId }) => {
           width: 25px;
           height: 25px;
           border-radius: 50%;
-          background-color: #e0e0e0;
+          background-color: var(--surface-3);
           display: flex;
           align-items: center;
           justify-content: center;
           font-size: 12px;
           font-weight: bold;
-          color: #666;
+          color: var(--text-muted);
         }
         
         .progress-step.active {
@@ -403,7 +403,7 @@ const Reviews = ({ productId }) => {
         .progress-line {
           height: 3px;
           width: 30px;
-          background-color: #e0e0e0;
+          background-color: var(--surface-3);
         }
         
         @keyframes pulse-step {
@@ -413,7 +413,7 @@ const Reviews = ({ productId }) => {
         }
 
         .voice-hint {
-          background-color: #e8f4ff;
+          background-color: rgba(33, 150, 243, 0.1);
           border-left: 4px solid #2196F3;
           padding: 10px 15px;
           margin-bottom: 20px;
@@ -423,7 +423,7 @@ const Reviews = ({ productId }) => {
         .voice-hint p {
           margin: 5px 0;
           font-size: 14px;
-          color: #0d47a1;
+          color: var(--text);
         }
       `}</style>
     </div>

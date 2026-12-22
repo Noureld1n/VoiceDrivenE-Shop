@@ -3,6 +3,28 @@ import { useRouter } from 'next/router';
 import { useStateContext } from '../context/StateContext';
 import toast from 'react-hot-toast';
 
+// Verbose logs are off by default: they ran on every recognised word and kept logged DOM nodes in memory.
+// To see them, run localStorage.setItem('voiceDebug', '1') in the browser console and reload.
+const VOICE_DEBUG = (() => {
+  try { return typeof window !== 'undefined' && window.localStorage.getItem('voiceDebug') === '1'; } catch { return false; }
+})();
+const debugLog = (...args) => { if (VOICE_DEBUG) console.log(...args); };
+
+// Errors after which an immediate restart would fail again (blocked or missing mic, offline).
+// Restarting on these right away made an endless start/fail loop that pinned the CPU.
+const FATAL_RECOGNITION_ERRORS = ['not-allowed', 'service-not-allowed', 'audio-capture', 'network'];
+const MAX_RESTART_DELAY_MS = 30000;
+
+// Continuous scrolling speed: same as the old setInterval (20px every 60ms), driven by animation frames
+const SCROLL_PX_PER_MS = 20 / 60;
+
+// Set an input/textarea value so React notices it. Assigning el.value directly updates React's
+// value tracker too, so the 'input' event that follows is ignored and the page state never changes.
+const setFieldValue = (el, value) => {
+  const proto = el.tagName === 'TEXTAREA' ? window.HTMLTextAreaElement.prototype : window.HTMLInputElement.prototype;
+  Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, value);
+};
+
 // Helper functions for speech processing - Optimized for performance
 const removeDuplicateWords = (text) => {
   if (!text || typeof text !== 'string') return '';
@@ -154,9 +176,15 @@ const SpeechController = () => {
   const router = useRouter();
   const [transcript, setTranscript] = useState('');
   const recognitionRef = useRef(null);
-  const scrollIntervalRef = useRef(null);  const lastProcessedCommandRef = useRef({ command: '', time: 0 });
+  const scrollFrameRef = useRef(null);
+  const lastProcessedCommandRef = useRef({ command: '', time: 0 });
   const lastTranscriptRef = useRef('');
-  const commandTimeoutRef = useRef(null);  const phraseBufferRef = useRef(''); // NEW: Buffer to collect speech fragments
+  const commandTimeoutRef = useRef(null); // shared slot: partial-phrase wait and review phrase buffer (each cancels the other)
+  const pendingPartialRef = useRef(null); // { text, run } while a partial-phrase wait is queued in commandTimeoutRef
+  const finalTextRef = useRef(''); // last text the recogniser marked final
+  const utteranceDoneRef = useRef(false); // the previous result was final, so the next one starts a new utterance
+  const dedupeResetTimerRef = useRef(null); // own timer, so other timers can't cancel it and leave a command blocked
+  const phraseBufferRef = useRef(''); // NEW: Buffer to collect speech fragments
   const itemCommandProcessingRef = useRef(false); // NEW: Flag to prevent multiple item commands
   const [reviewVoiceState, setReviewVoiceState] = useState({
     active: false,
@@ -169,6 +197,38 @@ const SpeechController = () => {
       recommended: true
     }  });
   const { setShowCart, setVoiceCommandCategory, setShowAddReview, setVoiceReviewData } = useStateContext(); // Added review-related context
+  const handleVoiceCommandRef = useRef(null); // latest handleVoiceCommand, for listeners registered once on mount
+
+  const clearCommandTimer = () => {
+    if (commandTimeoutRef.current) clearTimeout(commandTimeoutRef.current);
+    commandTimeoutRef.current = null;
+    pendingPartialRef.current = null;
+  };
+
+  const stopScroll = () => {
+    if (scrollFrameRef.current) {
+      cancelAnimationFrame(scrollFrameRef.current);
+      scrollFrameRef.current = null;
+    }
+  };
+
+  // direction: 1 = down, -1 = up. Keeps going until stopScroll().
+  const startScroll = (direction) => {
+    stopScroll();
+    let last = performance.now();
+    let carry = 0; // sub-pixel remainder, so the speed stays exact
+    const step = (now) => {
+      carry += Math.min(Math.max(now - last, 0), 250) * SCROLL_PX_PER_MS; // cap: keeps speed on slow frames, no big jump after a background tab
+      last = now;
+      const px = Math.trunc(carry);
+      if (px) {
+        window.scrollBy(0, direction * px);
+        carry -= px;
+      }
+      scrollFrameRef.current = requestAnimationFrame(step);
+    };
+    scrollFrameRef.current = requestAnimationFrame(step);
+  };
   
   const handleVoiceCommand = (command) => {
     const lowerCommand = command.toLowerCase().trim();
@@ -177,14 +237,14 @@ const SpeechController = () => {
       return;
     }
     
-    console.log('Processing voice command:', lowerCommand);    // PRIORITY 1: Identify repeatable commands that should never be blocked by duplicate prevention
+    debugLog('Processing voice command:', lowerCommand);    // PRIORITY 1: Identify repeatable commands that should never be blocked by duplicate prevention
     const isRepeatableCommand = lowerCommand.includes('stop') || 
                                lowerCommand.includes('scroll up') || 
                                lowerCommand.includes('scroll down') ||
                                lowerCommand.includes('top') || 
                                lowerCommand.includes('bottom');    // PRIORITY 2: Check for duplicate commands (but allow repeatable commands through)
     if (!isRepeatableCommand && lowerCommand === lastProcessedCommandRef.current.command) {
-      console.log('[SpeechController] Ignoring duplicate command:', lowerCommand);
+      debugLog('[SpeechController] Ignoring duplicate command:', lowerCommand);
       return;
     }    // PRIORITY 2.5: Special protection for critical action commands that should never duplicate
     const isActionCommand = lowerCommand === 'add all' || 
@@ -198,7 +258,7 @@ const SpeechController = () => {
       const lastCommandTime = lastProcessedCommandRef.current.time || 0;
       
       if (lowerCommand === lastProcessedCommandRef.current.command && (now - lastCommandTime) < 3000) {
-        console.log('[SpeechController] Blocking recent duplicate action command:', lowerCommand);
+        debugLog('[SpeechController] Blocking recent duplicate action command:', lowerCommand);
         return;
       }
       
@@ -207,26 +267,18 @@ const SpeechController = () => {
     }// PRIORITY 3: Handle stop commands immediately
     if (lowerCommand.includes('stop')) {
       // Ensure scroll is stopped completely
-      if (scrollIntervalRef.current) {
-        clearInterval(scrollIntervalRef.current);
-        scrollIntervalRef.current = null;
-      }
-      console.log('[SpeechController] Stop command executed - scrolling stopped');
+      stopScroll();
+      debugLog('[SpeechController] Stop command executed - scrolling stopped');
       return; // Early return to prevent further processing
     }
 
     // PRIORITY 4: Clear scroll interval for any non-stop command
-    if (scrollIntervalRef.current) {
-      clearInterval(scrollIntervalRef.current);
-      scrollIntervalRef.current = null;
-    }    if (lowerCommand.includes('scroll down')) {
-      scrollIntervalRef.current = setInterval(() => {
-        window.scrollBy(0, 20); // Increased from 15 to 20 pixels for faster scroll
-      }, 60); // Decreased from 80 to 60ms interval for faster scroll
+    stopScroll();
+
+    if (lowerCommand.includes('scroll down')) {
+      startScroll(1);
     } else if (lowerCommand.includes('scroll up')) {
-      scrollIntervalRef.current = setInterval(() => {
-        window.scrollBy(0, -20); // Increased from -15 to -20 pixels for faster scroll
-      }, 60); // Decreased from 80 to 60ms interval for faster scroll
+      startScroll(-1);
     } else if (lowerCommand.includes('top') || lowerCommand.includes('go to top')) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else if (lowerCommand.includes('bottom') || lowerCommand.includes('go to bottom')) {      window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });    } else if (lowerCommand.includes('shopping')) {
@@ -234,38 +286,38 @@ const SpeechController = () => {
     } else if (lowerCommand.includes('close')) { 
       // First, close the cart if it's open
       setShowCart(false);
-      console.log('[SpeechController] Voice command to close menu/cart - cart closed');
+      debugLog('[SpeechController] Voice command to close menu/cart - cart closed');
       
       // Next, specifically target the user dropdown menu in the navbar
       const userDropdown = document.querySelector('.user-dropdown');
       
       // If the dropdown is visible, close it
       if (userDropdown) {
-        console.log('[SpeechController] Found open user dropdown menu in navbar, closing it');
+        debugLog('[SpeechController] Found open user dropdown menu in navbar, closing it');
         
         // Find and click the user menu trigger button to properly toggle the dropdown
         const userMenuTrigger = document.querySelector('.user-menu-trigger');
         if (userMenuTrigger) {
           userMenuTrigger.click();
-          console.log('[SpeechController] Clicked user menu trigger to close dropdown');
+          debugLog('[SpeechController] Clicked user menu trigger to close dropdown');
         } else {
           // Fallback if trigger button not found - click the body to close dropdown
-          console.log('[SpeechController] User menu trigger not found, using fallback');
+          debugLog('[SpeechController] User menu trigger not found, using fallback');
           document.body.click();
         }
       } else {
-        console.log('[SpeechController] No open dropdown menu found in navbar');
+        debugLog('[SpeechController] No open dropdown menu found in navbar');
       }
     } else if (lowerCommand.includes('check out')) {
-      console.log('[SpeechController] Voice command for checkout');
+      debugLog('[SpeechController] Voice command for checkout');
       // Find and click the checkout button
       const checkoutButton = document.querySelector('.checkout-btn');
       if (checkoutButton) {
         checkoutButton.click();
       } else {
-        console.log('[SpeechController] Checkout button not found - cart may be empty or closed');
+        debugLog('[SpeechController] Checkout button not found - cart may be empty or closed');
       }} else if (lowerCommand.includes('make order') || lowerCommand.includes('place order')) {
-      console.log('[SpeechController] Voice command for placing order');
+      debugLog('[SpeechController] Voice command for placing order');
       // Find and click the place order button (typically on checkout page)
       
       // Strategy 1: Try CSS modules pattern (for checkout page with styles['place-order-btn'])
@@ -293,20 +345,20 @@ const SpeechController = () => {
       }
       
       if (placeOrderButton) {
-        console.log('[SpeechController] Found place order button:', placeOrderButton);
-        console.log('[SpeechController] Button text:', placeOrderButton.textContent);
-        console.log('[SpeechController] Button classes:', placeOrderButton.className);
+        debugLog('[SpeechController] Found place order button:', placeOrderButton);
+        debugLog('[SpeechController] Button text:', placeOrderButton.textContent);
+        debugLog('[SpeechController] Button classes:', placeOrderButton.className);
         placeOrderButton.click();
       } else {
-        console.log('[SpeechController] Place order button not found - may not be on checkout page or cart is empty');
+        debugLog('[SpeechController] Place order button not found - may not be on checkout page or cart is empty');
         // Debug: Log all buttons on the page for troubleshooting
         const allButtons = Array.from(document.querySelectorAll('button, input[type="submit"]'));
-        console.log('[SpeechController] Available buttons on page:', allButtons.map(btn => ({
+        debugLog('[SpeechController] Available buttons on page:', allButtons.map(btn => ({
           text: btn.textContent || btn.value,
           classes: btn.className        })));
       }
     } else if (lowerCommand.includes('view all orders') || lowerCommand.includes('show all orders')) {
-      console.log('[SpeechController] Voice command for viewing all orders');
+      debugLog('[SpeechController] Voice command for viewing all orders');
       // Find and click the "View All Orders" button or navigate to orders page
       const viewOrdersButton = Array.from(document.querySelectorAll('button, a')).find(btn => {
         const text = (btn.textContent || '').toLowerCase();
@@ -315,14 +367,14 @@ const SpeechController = () => {
                text.includes('all orders');
       });
         if (viewOrdersButton) {
-        console.log('[SpeechController] Found view all orders button:', viewOrdersButton);
+        debugLog('[SpeechController] Found view all orders button:', viewOrdersButton);
         viewOrdersButton.click();
       } else {
         // If button not found, navigate directly to orders page
-        console.log('[SpeechController] View all orders button not found, navigating to /orders');
+        debugLog('[SpeechController] View all orders button not found, navigating to /orders');
         router.push('/orders');
       }    } else if (lowerCommand.includes('cancel order')) {
-      console.log('[SpeechController] Voice command for canceling order');
+      debugLog('[SpeechController] Voice command for canceling order');
       // Find and click the cancel order button (only available for pending orders)
       
       // Strategy 1: Try to find by exact text match
@@ -352,16 +404,16 @@ const SpeechController = () => {
       }
       
       if (cancelButton && !cancelButton.disabled) {
-        console.log('[SpeechController] Found cancel order button:', cancelButton);
-        console.log('[SpeechController] Button text:', cancelButton.textContent);
+        debugLog('[SpeechController] Found cancel order button:', cancelButton);
+        debugLog('[SpeechController] Button text:', cancelButton.textContent);
         cancelButton.click();
       } else if (cancelButton && cancelButton.disabled) {
-        console.log('[SpeechController] Cancel order button found but disabled - order may not be cancellable');
+        debugLog('[SpeechController] Cancel order button found but disabled - order may not be cancellable');
       } else {
-        console.log('[SpeechController] Cancel order button not found - may not be on order detail page or order is not cancellable');
+        debugLog('[SpeechController] Cancel order button not found - may not be on order detail page or order is not cancellable');
         // Debug: Log all buttons for troubleshooting
         const allButtons = Array.from(document.querySelectorAll('button'));
-        console.log('[SpeechController] Available buttons:', allButtons.map(btn => ({
+        debugLog('[SpeechController] Available buttons:', allButtons.map(btn => ({
           text: btn.textContent,
           classes: btn.className,
           disabled: btn.disabled
@@ -370,7 +422,7 @@ const SpeechController = () => {
     } else if (lowerCommand.startsWith('cancel ')) {
       // Handle indexed cancel commands: "cancel [number]" for order history page
       let orderNumberStr = lowerCommand.substring(7).trim(); // "cancel " is 7 chars
-      console.log(`[SpeechController] Heard cancel order string: ${orderNumberStr}`);
+      debugLog(`[SpeechController] Heard cancel order string: ${orderNumberStr}`);
 
       const numberWords = {
         'one': '1', 'two': '2', 'three': '3', 'four': '4', 'five': '5',
@@ -381,11 +433,11 @@ const SpeechController = () => {
       const orderIndex = parseInt(orderNumber, 10) - 1; // Convert to 0-based index
 
       if (isNaN(orderIndex) || orderIndex < 0) {
-        console.log(`[SpeechController] Invalid order number for cancel: ${orderNumberStr}`);
+        debugLog(`[SpeechController] Invalid order number for cancel: ${orderNumberStr}`);
         return;
       }
 
-      console.log(`[SpeechController] Attempting to cancel order at index: ${orderIndex} (user said number ${orderNumber})`);
+      debugLog(`[SpeechController] Attempting to cancel order at index: ${orderIndex} (user said number ${orderNumber})`);
       
       // Check if we're on the orders page
       const currentPath = window.location.pathname;
@@ -397,22 +449,22 @@ const SpeechController = () => {
           const cancelButton = targetOrderCard.querySelector('button[class*="cancelOrderBtn"]');
           
           if (cancelButton && !cancelButton.disabled) {
-            console.log('[SpeechController] Found cancel button for order:', cancelButton);
+            debugLog('[SpeechController] Found cancel button for order:', cancelButton);
             cancelButton.click();
           } else if (cancelButton && cancelButton.disabled) {
-            console.log(`[SpeechController] Cancel button for order ${orderNumber} found but disabled - order may not be cancellable`);
+            debugLog(`[SpeechController] Cancel button for order ${orderNumber} found but disabled - order may not be cancellable`);
           } else {
-            console.log(`[SpeechController] Cancel button for order ${orderNumber} not found - order may not be cancellable`);
+            debugLog(`[SpeechController] Cancel button for order ${orderNumber} not found - order may not be cancellable`);
           }
         } else {
-          console.log(`[SpeechController] Order number ${orderNumber} (index ${orderIndex}) not found. Found ${orderCards ? orderCards.length : 0} order cards.`);
+          debugLog(`[SpeechController] Order number ${orderNumber} (index ${orderIndex}) not found. Found ${orderCards ? orderCards.length : 0} order cards.`);
         }
       } else {
-        console.log(`[SpeechController] Cancel command with number requires being on the orders page. Current path: ${currentPath}`);
+        debugLog(`[SpeechController] Cancel command with number requires being on the orders page. Current path: ${currentPath}`);
       }    } else if (lowerCommand.startsWith('view ')) {
       // Handle indexed view commands: "view [number]" for order history page
       let orderNumberStr = lowerCommand.substring(5).trim(); // "view " is 5 chars
-      console.log(`[SpeechController] Heard view order string: ${orderNumberStr}`);
+      debugLog(`[SpeechController] Heard view order string: ${orderNumberStr}`);
 
       const numberWords = {
         'one': '1', 'two': '2', 'three': '3', 'four': '4', 'five': '5',
@@ -423,15 +475,15 @@ const SpeechController = () => {
       const orderIndex = parseInt(orderNumber, 10) - 1; // Convert to 0-based index
 
       if (isNaN(orderIndex) || orderIndex < 0) {
-        console.log(`[SpeechController] Invalid order number for view: ${orderNumberStr}`);
+        debugLog(`[SpeechController] Invalid order number for view: ${orderNumberStr}`);
         return;
       }
 
-      console.log(`[SpeechController] Attempting to view order at index: ${orderIndex} (user said number ${orderNumber})`);
+      debugLog(`[SpeechController] Attempting to view order at index: ${orderIndex} (user said number ${orderNumber})`);
       
       // Check if we're on the orders page
       const currentPath = window.location.pathname;
-      console.log(`[SpeechController] Current path: ${currentPath}`);
+      debugLog(`[SpeechController] Current path: ${currentPath}`);
       
       if (currentPath === '/orders') {
         // Try multiple selectors to find order cards - debug version
@@ -439,12 +491,12 @@ const SpeechController = () => {
         
         // First try with CSS modules class pattern
         orderCards = document.querySelectorAll('[class*="orderCard"]');
-        console.log(`[SpeechController] Found ${orderCards.length} order cards with [class*="orderCard"]`);
+        debugLog(`[SpeechController] Found ${orderCards.length} order cards with [class*="orderCard"]`);
         
         // If not found, try with generic class patterns
         if (orderCards.length === 0) {
           orderCards = document.querySelectorAll('.orderCard, [class*="order-card"], [class*="order_card"]');
-          console.log(`[SpeechController] Found ${orderCards.length} order cards with alternate selectors`);
+          debugLog(`[SpeechController] Found ${orderCards.length} order cards with alternate selectors`);
         }
           // If still not found, try finding any divs that might contain order information
         if (orderCards.length === 0) {
@@ -454,30 +506,30 @@ const SpeechController = () => {
             return text.includes('Order #') && div.querySelector('a');
           });
           orderCards = orderDivs;
-          console.log(`[SpeechController] Found ${orderCards.length} order cards with text-based search`);
+          debugLog(`[SpeechController] Found ${orderCards.length} order cards with text-based search`);
         }
         
         // Debug: list all classes on the page to help identify the correct selector
         if (orderCards.length === 0) {
           const allDivs = document.querySelectorAll('div');
-          console.log('[SpeechController] Debugging - All div classes on page:');
+          debugLog('[SpeechController] Debugging - All div classes on page:');
           Array.from(allDivs).slice(0, 20).forEach((div, i) => {
             if (div.className) {
-              console.log(`  Div ${i}: ${div.className}`);
+              debugLog(`  Div ${i}: ${div.className}`);
             }
           });
         }
         
         if (orderCards && orderCards.length > orderIndex) {
           const targetOrderCard = orderCards[orderIndex];
-          console.log(`[SpeechController] Target order card found:`, targetOrderCard);
-          console.log(`[SpeechController] Target order card classes:`, targetOrderCard.className);
+          debugLog(`[SpeechController] Target order card found:`, targetOrderCard);
+          debugLog(`[SpeechController] Target order card classes:`, targetOrderCard.className);
             // Try multiple selectors for the view button
           let viewButton = targetOrderCard.querySelector('button[class*="viewOrderBtn"]');
           
           if (!viewButton) {
             viewButton = targetOrderCard.querySelector('button[class*="view-order"], button[class*="view_order"], a[href*="/order/"]');
-            console.log(`[SpeechController] Alternate view button search result:`, viewButton);
+            debugLog(`[SpeechController] Alternate view button search result:`, viewButton);
           }
           
           if (!viewButton) {
@@ -487,32 +539,32 @@ const SpeechController = () => {
               const text = (element.textContent || '').toLowerCase();
               return text.includes('view') && (text.includes('detail') || text.includes('order'));
             });
-            console.log(`[SpeechController] Text-based view button search result:`, viewButton);
+            debugLog(`[SpeechController] Text-based view button search result:`, viewButton);
           }
           
           if (viewButton) {
-            console.log('[SpeechController] Found view button for order:', viewButton);
-            console.log('[SpeechController] View button href:', viewButton.href);
-            console.log('[SpeechController] View button classes:', viewButton.className);
+            debugLog('[SpeechController] Found view button for order:', viewButton);
+            debugLog('[SpeechController] View button href:', viewButton.href);
+            debugLog('[SpeechController] View button classes:', viewButton.className);
             viewButton.click();
           } else {
-            console.log(`[SpeechController] View button for order ${orderNumber} not found in card`);
+            debugLog(`[SpeechController] View button for order ${orderNumber} not found in card`);
             // Debug: show all links/buttons in the card
             const allInteractiveElements = targetOrderCard.querySelectorAll('a, button');
-            console.log(`[SpeechController] All interactive elements in card:`, allInteractiveElements);
+            debugLog(`[SpeechController] All interactive elements in card:`, allInteractiveElements);
             Array.from(allInteractiveElements).forEach((el, i) => {
-              console.log(`  Element ${i}: ${el.tagName} - ${el.className} - "${el.textContent?.trim()}" - href: ${el.href || 'N/A'}`);
+              debugLog(`  Element ${i}: ${el.tagName} - ${el.className} - "${el.textContent?.trim()}" - href: ${el.href || 'N/A'}`);
             });
           }
         } else {
-          console.log(`[SpeechController] Order number ${orderNumber} (index ${orderIndex}) not found. Found ${orderCards ? orderCards.length : 0} order cards.`);
+          debugLog(`[SpeechController] Order number ${orderNumber} (index ${orderIndex}) not found. Found ${orderCards ? orderCards.length : 0} order cards.`);
         }
       } else {
-        console.log(`[SpeechController] View command with number requires being on the orders page. Current path: ${currentPath}`);
+        debugLog(`[SpeechController] View command with number requires being on the orders page. Current path: ${currentPath}`);
       }} else if (lowerCommand.startsWith('item ')) {
       // CRITICAL: Immediate global flag check to prevent any duplicate processing
       if (itemCommandProcessingRef.current) {
-        console.log('[SpeechController] Item command already processing, ignoring duplicate');
+        debugLog('[SpeechController] Item command already processing, ignoring duplicate');
         return;
       }
       
@@ -520,7 +572,7 @@ const SpeechController = () => {
       itemCommandProcessingRef.current = true;
       
       let itemNumberStr = lowerCommand.substring(5).trim();
-      console.log(`[SpeechController] Heard item string: ${itemNumberStr}`);
+      debugLog(`[SpeechController] Heard item string: ${itemNumberStr}`);
 
       const numberWords = {
         'one': '1', 'two': '2', 'three': '3', 'four': '4', 'five': '5',
@@ -530,10 +582,10 @@ const SpeechController = () => {
       };
 
       const itemNumber = numberWords[itemNumberStr.toLowerCase()] || itemNumberStr;
-      console.log(`[SpeechController] Attempting to open item number: ${itemNumber}`);
+      debugLog(`[SpeechController] Attempting to open item number: ${itemNumber}`);
         // Additional check against duplicate commands
       if (lastProcessedCommandRef.current.command === lowerCommand) {
-        console.log('[SpeechController] Duplicate command detected, resetting processing flag');
+        debugLog('[SpeechController] Duplicate command detected, resetting processing flag');
         itemCommandProcessingRef.current = false;
         return;
       }
@@ -543,12 +595,12 @@ const SpeechController = () => {
       
       const targetLink = document.querySelector(`a[data-product-number="${itemNumber}"]`);
       if (targetLink) {
-        console.log('[SpeechController] Found link for item number:', targetLink);
+        debugLog('[SpeechController] Found link for item number:', targetLink);
         
         // Additional protection: Check if link was recently clicked
         const lastClicked = targetLink.dataset.lastClicked;
         if (lastClicked && Date.now() - parseInt(lastClicked) < 2000) {
-          console.log('[SpeechController] Link was recently clicked, preventing duplicate click');
+          debugLog('[SpeechController] Link was recently clicked, preventing duplicate click');
           itemCommandProcessingRef.current = false;
           return;
         }
@@ -559,7 +611,7 @@ const SpeechController = () => {
         // Immediately click the link without any setTimeout delay
         try {
           targetLink.click();
-          console.log('[SpeechController] Successfully clicked item link');
+          debugLog('[SpeechController] Successfully clicked item link');
         } catch (error) {
           console.error('[SpeechController] Error clicking item link:', error);
         }
@@ -567,45 +619,45 @@ const SpeechController = () => {
         // Reset processing flag after a delay
         setTimeout(() => {
           itemCommandProcessingRef.current = false;
-          console.log('[SpeechController] Item command processing flag reset');
+          debugLog('[SpeechController] Item command processing flag reset');
         }, 1500);
         
       } else {
         // Reset processing flag if no link found
         itemCommandProcessingRef.current = false;
         const allProductLinks = Array.from(document.querySelectorAll('a[data-product-number]'))
-                                    .map(a => a.getAttribute('data-product-number'));        console.log(`[SpeechController] No link found for item number ${itemNumber}. Available data-product-number links:`, allProductLinks);
+                                    .map(a => a.getAttribute('data-product-number'));        debugLog(`[SpeechController] No link found for item number ${itemNumber}. Available data-product-number links:`, allProductLinks);
       }
     } else if (lowerCommand === 'back') { 
-      console.log('[SpeechController] Navigating back.');
+      debugLog('[SpeechController] Navigating back.');
       window.history.back();
     } else if (lowerCommand === 'plus') {
-      console.log('[SpeechController] Attempting to click plus button.');
+      debugLog('[SpeechController] Attempting to click plus button.');
       const plusButton = document.querySelector('.quantity-desc .plus');
       if (plusButton) {
         plusButton.click();
       } else {
-        console.log('[SpeechController] Plus button not found.');
+        debugLog('[SpeechController] Plus button not found.');
       }
     } else if (lowerCommand === 'minus') {
-      console.log('[SpeechController] Attempting to click minus button.');
+      debugLog('[SpeechController] Attempting to click minus button.');
       const minusButton = document.querySelector('.quantity-desc .minus');
       if (minusButton) {
         minusButton.click();
       } else {
-        console.log('[SpeechController] Minus button not found.');
+        debugLog('[SpeechController] Minus button not found.');
       }
     } else if (lowerCommand === 'add') { // Added "add" command
-      console.log('[SpeechController] Attempting to click add to cart button.');
+      debugLog('[SpeechController] Attempting to click add to cart button.');
       const addToCartButton = document.querySelector('.add-to-cart');
       if (addToCartButton) {
         addToCartButton.click();
       } else {
-        console.log('[SpeechController] Add to cart button not found.');
+        debugLog('[SpeechController] Add to cart button not found.');
       }
     } else if (lowerCommand.startsWith('remove ')) {
       let itemNumberStr = lowerCommand.substring(7).trim(); // "remove " is 7 chars
-      console.log(`[SpeechController] Heard remove item string: ${itemNumberStr}`);
+      debugLog(`[SpeechController] Heard remove item string: ${itemNumberStr}`);
 
       const numberWords = {
         'one': '1', 'two': '2', 'three': '3', 'four': '4', 'five': '5',
@@ -616,54 +668,54 @@ const SpeechController = () => {
       const itemIndex = parseInt(itemNumber, 10) - 1; // Convert to 0-based index
 
       if (isNaN(itemIndex) || itemIndex < 0) {
-        console.log(`[SpeechController] Invalid item number for remove: ${itemNumberStr}`);
+        debugLog(`[SpeechController] Invalid item number for remove: ${itemNumberStr}`);
         return;
       }
 
-      console.log(`[SpeechController] Attempting to remove item at index: ${itemIndex} (user said number ${itemNumber})`);
+      debugLog(`[SpeechController] Attempting to remove item at index: ${itemIndex} (user said number ${itemNumber})`);
       // Targeting remove buttons specifically within the cart's product list
       const removeButtons = document.querySelectorAll('.cart-container .product-container .product .remove-item');
       if (removeButtons && removeButtons.length > itemIndex) {
-        console.log('[SpeechController] Found remove button for item:', removeButtons[itemIndex]);
+        debugLog('[SpeechController] Found remove button for item:', removeButtons[itemIndex]);
         removeButtons[itemIndex].click();
       } else {
-        console.log(`[SpeechController] Remove button for item number ${itemNumber} (index ${itemIndex}) not found. Found ${removeButtons ? removeButtons.length : 0} remove buttons.`);
+        debugLog(`[SpeechController] Remove button for item number ${itemNumber} (index ${itemIndex}) not found. Found ${removeButtons ? removeButtons.length : 0} remove buttons.`);
       }
     } else if (lowerCommand.includes('electronics')) {
-      console.log('[SpeechController] Voice command for Electronics category');
+      debugLog('[SpeechController] Voice command for Electronics category');
       setVoiceCommandCategory('Electronics');
     } else if (lowerCommand.includes('groceries') || lowerCommand.includes('grocery')) {
-      console.log('[SpeechController] Voice command for Groceries category');
+      debugLog('[SpeechController] Voice command for Groceries category');
       setVoiceCommandCategory('Groceries');    } else if (lowerCommand.includes('wearnings') || lowerCommand.includes('wearing') || lowerCommand.includes('we ring')) { 
-      console.log('[SpeechController] Voice command for Wearings category (heard variations)');
+      debugLog('[SpeechController] Voice command for Wearings category (heard variations)');
       setVoiceCommandCategory('Wearings'); // Updated to 'Wearings'
     } else if (lowerCommand.includes('all products') || lowerCommand.includes('home')) {
-      console.log('[SpeechController] Voice command for All Products/Home');
+      debugLog('[SpeechController] Voice command for All Products/Home');
       setVoiceCommandCategory('All Products');
       
       // Navigate to the home page
       const currentPath = window.location.pathname;
       if (currentPath !== '/') {
-        console.log('[SpeechController] Navigating to home page');
+        debugLog('[SpeechController] Navigating to home page');
         router.push('/');
       } else {
-        console.log('[SpeechController] Already on home page');
+        debugLog('[SpeechController] Already on home page');
       }
     } else if (lowerCommand.includes('register') || lowerCommand.includes('sign up')) {
-      console.log('[SpeechController] Voice command for registration page');
+      debugLog('[SpeechController] Voice command for registration page');
       router.push('/register');    } else if (lowerCommand.includes('sign in') || lowerCommand.includes('login')) {
-      console.log('[SpeechController] Voice command for login page');
+      debugLog('[SpeechController] Voice command for login page');
       router.push('/login');    } else if (lowerCommand === 'menu') {
-      console.log('[SpeechController] Voice command to open user menu');
+      debugLog('[SpeechController] Voice command to open user menu');
       
       // Find and click the user menu button in the navbar
       const userMenuButton = document.querySelector('.user-menu-trigger');
       
       if (userMenuButton) {
-        console.log('[SpeechController] Found user menu button, clicking it');
+        debugLog('[SpeechController] Found user menu button, clicking it');
         userMenuButton.click();
       } else {
-        console.log('[SpeechController] User menu button not found - user may not be logged in');
+        debugLog('[SpeechController] User menu button not found - user may not be logged in');
         
         // Check if user is not logged in and redirect to login page
         const loginLinks = Array.from(document.querySelectorAll('a')).filter(a => 
@@ -672,22 +724,22 @@ const SpeechController = () => {
         );
         
         if (loginLinks.length > 0) {
-          console.log('[SpeechController] User not logged in, redirecting to login page');
+          debugLog('[SpeechController] User not logged in, redirecting to login page');
           loginLinks[0].click();
         } else {
-          console.log('[SpeechController] Neither user menu nor login link found');
+          debugLog('[SpeechController] Neither user menu nor login link found');
         }
       }
     } else if (lowerCommand === 'profile') {
-      console.log('[SpeechController] Voice command to navigate to profile page');
+      debugLog('[SpeechController] Voice command to navigate to profile page');
       router.push('/profile');
     } else if (lowerCommand === 'list') {
-      console.log('[SpeechController] Voice command to navigate to wishlist page');
+      debugLog('[SpeechController] Voice command to navigate to wishlist page');
       router.push('/wishlist');
     } else if (lowerCommand === 'orders') {
-      console.log('[SpeechController] Voice command to navigate to orders page');
+      debugLog('[SpeechController] Voice command to navigate to orders page');
       router.push('/orders');    } else if (lowerCommand === 'add all') {
-      console.log('[SpeechController] Voice command to add all wishlist items to cart');
+      debugLog('[SpeechController] Voice command to add all wishlist items to cart');
       
       // Check if we're on the wishlist page
       const currentPath = window.location.pathname;
@@ -698,11 +750,11 @@ const SpeechController = () => {
           return text === 'add all to cart';
         });
           if (addAllButton) {
-          console.log('[SpeechController] Found "Add All to Cart" button, clicking it');
+          debugLog('[SpeechController] Found "Add All to Cart" button, clicking it');
           
           // Prevent multiple rapid clicks on the same button
           if (addAllButton.dataset.voiceClicking === 'true') {
-            console.log('[SpeechController] Button already being processed, skipping duplicate click');
+            debugLog('[SpeechController] Button already being processed, skipping duplicate click');
             return;
           }
           
@@ -723,26 +775,26 @@ const SpeechController = () => {
             });
           }, 1000); // Small delay to allow the click to process
         } else {
-          console.log('[SpeechController] "Add All to Cart" button not found - wishlist may be empty');
+          debugLog('[SpeechController] "Add All to Cart" button not found - wishlist may be empty');
           toast.error('No items found in wishlist', {
             id: 'voice-add-all-error'
           });
         }
       } else {
-        console.log('[SpeechController] "Add All" command requires being on the wishlist page. Current path:', currentPath);
+        debugLog('[SpeechController] "Add All" command requires being on the wishlist page. Current path:', currentPath);
         toast('Navigating to wishlist...', {
           id: 'voice-navigate-wishlist'
         });
         router.push('/wishlist');
       }    } else if (lowerCommand.startsWith('unlike ')) {
-      console.log('[SpeechController] Voice command to remove item from wishlist');
+      debugLog('[SpeechController] Voice command to remove item from wishlist');
       
       // Check if we're on a product listing page (home, category, search results) or wishlist page
       const currentPath = window.location.pathname;
       if (currentPath === '/wishlist' || currentPath === '/' || currentPath.startsWith('/category') || currentPath.includes('/search') || currentPath.includes('/product/')) {
         // Extract the item number from the command
         let itemNumberStr = lowerCommand.substring(7).trim();
-        console.log(`[SpeechController] Heard unlike item string: ${itemNumberStr}`);
+        debugLog(`[SpeechController] Heard unlike item string: ${itemNumberStr}`);
 
         // Convert word numbers to digits
         const numberWords = {
@@ -753,7 +805,7 @@ const SpeechController = () => {
         };
 
         const itemNumber = numberWords[itemNumberStr.toLowerCase()] || itemNumberStr;
-        console.log(`[SpeechController] Attempting to unlike item number: ${itemNumber}`);
+        debugLog(`[SpeechController] Attempting to unlike item number: ${itemNumber}`);
         
         if (currentPath === '/wishlist') {
           // On wishlist page, look for product wrapper
@@ -767,11 +819,11 @@ const SpeechController = () => {
                                     document.querySelector(`div[data-product-number="${itemNumber}"]`);
                                     
             if (altProductWrapper) {
-              console.log('[SpeechController] Found product wrapper using alternative selector');
+              debugLog('[SpeechController] Found product wrapper using alternative selector');
               handleWishlistRemove(altProductWrapper, itemNumber, true);
             } else {
-              console.log(`[SpeechController] Product with number ${itemNumber} not found in wishlist`);
-              console.log('[SpeechController] Available data-product-number attributes:', 
+              debugLog(`[SpeechController] Product with number ${itemNumber} not found in wishlist`);
+              debugLog('[SpeechController] Available data-product-number attributes:', 
                 Array.from(document.querySelectorAll('[data-product-number]'))
                 .map(el => el.getAttribute('data-product-number')));
               
@@ -780,7 +832,7 @@ const SpeechController = () => {
               });
             }
           } else {
-            console.log('[SpeechController] Found product wrapper using data attribute selector');
+            debugLog('[SpeechController] Found product wrapper using data attribute selector');
             handleWishlistRemove(productWrapper, itemNumber, true);
           }
         } else {
@@ -788,8 +840,8 @@ const SpeechController = () => {
           const productElement = document.querySelector(`[data-product-number="${itemNumber}"]`);
           
           if (!productElement) {
-            console.log(`[SpeechController] Product with number ${itemNumber} not found`);
-            console.log('[SpeechController] Available data-product-number attributes:', 
+            debugLog(`[SpeechController] Product with number ${itemNumber} not found`);
+            debugLog('[SpeechController] Available data-product-number attributes:', 
               Array.from(document.querySelectorAll('[data-product-number]'))
               .map(el => el.getAttribute('data-product-number')));
             
@@ -797,25 +849,25 @@ const SpeechController = () => {
               id: 'voice-unlike-error'
             });
           } else {
-            console.log('[SpeechController] Found product element:', productElement);
+            debugLog('[SpeechController] Found product element:', productElement);
             handleWishlistRemove(productElement, itemNumber, false);
           }
         }
       } else {
-        console.log('[SpeechController] "Unlike" command requires being on a product listing or wishlist page. Current path:', currentPath);
+        debugLog('[SpeechController] "Unlike" command requires being on a product listing or wishlist page. Current path:', currentPath);
         toast('Navigating to home page...', {
           id: 'voice-navigate-home'
         });
         router.push('/');
       }    } else if (lowerCommand.startsWith('like ')) {
-      console.log('[SpeechController] Voice command to add item to wishlist');
+      debugLog('[SpeechController] Voice command to add item to wishlist');
       
       // Check if we're on a product listing page (home, category, search results) or product detail page
       const currentPath = window.location.pathname;
       if (currentPath === '/' || currentPath.startsWith('/category') || currentPath.includes('/search') || currentPath.includes('/product/')) {
         // Extract the item number from the command
         let itemNumberStr = lowerCommand.substring(5).trim();
-        console.log(`[SpeechController] Heard like item string: ${itemNumberStr}`);
+        debugLog(`[SpeechController] Heard like item string: ${itemNumberStr}`);
 
         // Convert word numbers to digits
         const numberWords = {
@@ -826,14 +878,14 @@ const SpeechController = () => {
         };
 
         const itemNumber = numberWords[itemNumberStr.toLowerCase()] || itemNumberStr;
-        console.log(`[SpeechController] Attempting to like item number: ${itemNumber}`);
+        debugLog(`[SpeechController] Attempting to like item number: ${itemNumber}`);
         
         // Find the product wrapper with the corresponding number
         const productElement = document.querySelector(`[data-product-number="${itemNumber}"]`);
         
         if (!productElement) {
-          console.log('[SpeechController] Product with number ${itemNumber} not found');
-          console.log('[SpeechController] Available data-product-number attributes:', 
+          debugLog('[SpeechController] Product with number ${itemNumber} not found');
+          debugLog('[SpeechController] Available data-product-number attributes:', 
             Array.from(document.querySelectorAll('[data-product-number]'))
               .map(el => el.getAttribute('data-product-number')));
           
@@ -841,10 +893,10 @@ const SpeechController = () => {
             id: 'voice-like-error'
           });
         } else {
-          console.log('[SpeechController] Found product element:', productElement);
+          debugLog('[SpeechController] Found product element:', productElement);
           handleWishlistAdd(productElement, itemNumber);
         }      } else {
-        console.log('[SpeechController] "Like" command requires being on a product listing page. Current path:', currentPath);
+        debugLog('[SpeechController] "Like" command requires being on a product listing page. Current path:', currentPath);
         toast('Navigating to home page...', {
           id: 'voice-navigate-home'
         });
@@ -853,7 +905,7 @@ const SpeechController = () => {
     }
       // Helper function to handle wishlist item removal
     function handleWishlistRemove(productWrapper, itemNumber, isWishlistPage) {
-      console.log('[SpeechController] Found product wrapper for item number:', productWrapper);
+      debugLog('[SpeechController] Found product wrapper for item number:', productWrapper);
       
       if (isWishlistPage) {
         // Wishlist page removal logic - find and click the remove button
@@ -872,7 +924,7 @@ const SpeechController = () => {
                               wishlistItem.querySelector('button[class*="remove"]');
           
           if (removeButton) {
-            console.log('[SpeechController] Found remove button, clicking it');
+            debugLog('[SpeechController] Found remove button, clicking it');
             removeButton.click();
             
             // Provide vocal feedback for accessibility
@@ -880,13 +932,13 @@ const SpeechController = () => {
               id: 'voice-unlike-item'
             });
           } else {
-            console.log('[SpeechController] Remove button not found for item');
+            debugLog('[SpeechController] Remove button not found for item');
             toast.error(`Could not find remove button for item ${itemNumber}`, {
               id: 'voice-unlike-error'
             });
           }
         } else {
-          console.log('[SpeechController] Could not find wishlist item container');
+          debugLog('[SpeechController] Could not find wishlist item container');
           toast.error(`Could not find item ${itemNumber} in wishlist`, {
             id: 'voice-unlike-error'
           });
@@ -901,7 +953,7 @@ const SpeechController = () => {
                               productWrapper.querySelector('button:has(svg)'); // Many heart icons are SVGs inside buttons
         
         if (wishlistButton) {
-          console.log('[SpeechController] Found wishlist button, clicking it to toggle');
+          debugLog('[SpeechController] Found wishlist button, clicking it to toggle');
           wishlistButton.click();
           
           // Provide vocal feedback for accessibility
@@ -917,7 +969,7 @@ const SpeechController = () => {
                                           document.querySelector('button:has(svg[class*="heart"])');
                                           
             if (detailPageWishlistBtn) {
-              console.log('[SpeechController] Found wishlist button on product detail page, clicking it');
+              debugLog('[SpeechController] Found wishlist button on product detail page, clicking it');
               detailPageWishlistBtn.click();
               
               toast.success('Product removed from wishlist', {
@@ -927,7 +979,7 @@ const SpeechController = () => {
             }
           }
           
-          console.log('[SpeechController] Wishlist button not found for item');
+          debugLog('[SpeechController] Wishlist button not found for item');
           toast.error(`Could not find wishlist button for item ${itemNumber}`, {
             id: 'voice-unlike-error'
           });
@@ -936,7 +988,7 @@ const SpeechController = () => {
     }
       // Helper function to handle adding items to wishlist
     function handleWishlistAdd(productElement, itemNumber) {
-      console.log('[SpeechController] Found product element for item number:', productElement);
+      debugLog('[SpeechController] Found product element for item number:', productElement);
       
       // Find the wishlist button (heart icon) within the product element
       const wishlistButton = productElement.querySelector('.wishlist-btn') || 
@@ -946,7 +998,7 @@ const SpeechController = () => {
                             productElement.querySelector('button:has(svg)'); // Many heart icons are SVGs inside buttons
       
       if (wishlistButton) {
-        console.log('[SpeechController] Found wishlist button, clicking it');
+        debugLog('[SpeechController] Found wishlist button, clicking it');
         wishlistButton.click();
         
         // Provide vocal feedback for accessibility
@@ -954,7 +1006,7 @@ const SpeechController = () => {
           id: 'voice-like-item'
         });
       } else {
-        console.log('[SpeechController] Wishlist button not found for item');
+        debugLog('[SpeechController] Wishlist button not found for item');
         
         // Check if we're on the product detail page
         if (window.location.pathname.includes('/product/')) {
@@ -964,7 +1016,7 @@ const SpeechController = () => {
                                         document.querySelector('button:has(svg[class*="heart"])');
                                         
           if (detailPageWishlistBtn) {
-            console.log('[SpeechController] Found wishlist button on product detail page, clicking it');
+            debugLog('[SpeechController] Found wishlist button on product detail page, clicking it');
             detailPageWishlistBtn.click();
             
             toast.success('Product added to wishlist', {
@@ -981,21 +1033,21 @@ const SpeechController = () => {
     }
     
     if (lowerCommand === 'refresh') {
-      console.log('[SpeechController] Voice command to refresh/clear the current field');
+      debugLog('[SpeechController] Voice command to refresh/clear the current field');
       // Find the currently focused input element
       const focusedElement = document.activeElement;
       if (focusedElement && (focusedElement.tagName === 'INPUT' || focusedElement.tagName === 'TEXTAREA')) {
         // Clear the value of the focused input or textarea
-        focusedElement.value = '';
+        setFieldValue(focusedElement, '');
         
         // Trigger input event to notify React or other frameworks of the change
         const inputEvent = new Event('input', { bubbles: true });
         focusedElement.dispatchEvent(inputEvent);
         
-        console.log('[SpeechController] Cleared the value of the focused element');
+        debugLog('[SpeechController] Cleared the value of the focused element');
       } else {
-        console.log('[SpeechController] No input or textarea element is currently focused');
-      }    } else if (lowerCommand === 'exit' || lowerCommand === 'exit field' || lowerCommand === 'exit focus' || lowerCommand === 'unfocus') {      console.log('[SpeechController] Voice command to exit focus from input field');
+        debugLog('[SpeechController] No input or textarea element is currently focused');
+      }    } else if (lowerCommand === 'exit' || lowerCommand === 'exit field' || lowerCommand === 'exit focus' || lowerCommand === 'unfocus') {      debugLog('[SpeechController] Voice command to exit focus from input field');
       // Store current scroll position
       const scrollPos = window.scrollY;
       
@@ -1003,10 +1055,7 @@ const SpeechController = () => {
       const focusedElement = document.activeElement;
       if (focusedElement && (focusedElement.tagName === 'INPUT' || focusedElement.tagName === 'TEXTAREA')) {
         // Clear any pending command timeouts to prevent partial transcripts from being processed
-        if (commandTimeoutRef.current) {
-          clearTimeout(commandTimeoutRef.current);
-          commandTimeoutRef.current = null;
-        }
+        clearCommandTimer();
         
         // First try blur method which is more reliable for most form elements
         focusedElement.blur();
@@ -1015,10 +1064,10 @@ const SpeechController = () => {
         try {
           document.body.focus();
         } catch (e) {
-          console.log('[SpeechController] Error shifting focus to body:', e);
+          debugLog('[SpeechController] Error shifting focus to body:', e);
         }
         
-        console.log('[SpeechController] Unfocused from input field');
+        debugLog('[SpeechController] Unfocused from input field');
         
         // Restore scroll position after a short delay to ensure it takes effect after any auto-scrolling
         setTimeout(() => {
@@ -1027,26 +1076,26 @@ const SpeechController = () => {
             behavior: 'auto' // Use 'auto' instead of 'smooth' to prevent visible scrolling
           });
         }, 10);      } else {
-        console.log('[SpeechController] No input field currently focused');
+        debugLog('[SpeechController] No input field currently focused');
       }
     } else if (lowerCommand === 'first' || lowerCommand === 'first name') {
-      console.log('[SpeechController] Voice command to focus on first name field');
+      debugLog('[SpeechController] Voice command to focus on first name field');
       const firstNameInput = document.querySelector('#firstName, [name="firstName"], input[placeholder*="First Name"], input[placeholder*="first name"], input[aria-label*="First Name"]');
       if (firstNameInput) {
         firstNameInput.focus();
       } else {
-        console.log('[SpeechController] First name input not found');
+        debugLog('[SpeechController] First name input not found');
       }
     } else if (lowerCommand === 'last' || lowerCommand === 'last name') {
-      console.log('[SpeechController] Voice command to focus on last name field');
+      debugLog('[SpeechController] Voice command to focus on last name field');
       const lastNameInput = document.querySelector('#lastName, [name="lastName"], input[placeholder*="Last Name"], input[placeholder*="last name"], input[aria-label*="Last Name"]');
       if (lastNameInput) {
         lastNameInput.focus();
       } else {
-        console.log('[SpeechController] Last name input not found');
+        debugLog('[SpeechController] Last name input not found');
       }
     } else if (lowerCommand.startsWith('email ')) {
-      console.log('[SpeechController] Voice command for email with name');
+      debugLog('[SpeechController] Voice command for email with name');
       const emailInput = document.querySelector('#email, [name="email"], input[type="email"], input[placeholder*="Email"], input[placeholder*="email"], input[aria-label*="Email"]');
       
       if (emailInput) {
@@ -1057,19 +1106,19 @@ const SpeechController = () => {
         if (namePart) {
           // Generate email based on the provided name
           const emailValue = `${namePart}.doe@example.com`;
-          emailInput.value = emailValue;
+          setFieldValue(emailInput, emailValue);
           
           // Trigger input event to notify React or other frameworks of the change
           const inputEvent = new Event('input', { bubbles: true });
           emailInput.dispatchEvent(inputEvent);
           
-          console.log(`[SpeechController] Set email to: ${emailValue}`);
+          debugLog(`[SpeechController] Set email to: ${emailValue}`);
         }
       } else {
-        console.log('[SpeechController] Email input not found');
+        debugLog('[SpeechController] Email input not found');
       }
     } else if (lowerCommand === 'email') {
-      console.log('[SpeechController] Voice command to focus on email field');
+      debugLog('[SpeechController] Voice command to focus on email field');
       const emailInput = document.querySelector('#email, [name="email"], input[type="email"], input[placeholder*="Email"], input[placeholder*="email"], input[aria-label*="Email"]');
       if (emailInput) {
         emailInput.focus();
@@ -1077,24 +1126,24 @@ const SpeechController = () => {
         if (window.location.pathname.includes('register') && !emailInput.value.includes('@')) {
           // If there's text already, use it as the username part
           if (emailInput.value.trim()) {
-            emailInput.value = emailInput.value.trim() + '.doe@example.com';
+            setFieldValue(emailInput, emailInput.value.trim() + '.doe@example.com');
             
             // Trigger input event to notify React or other frameworks of the change
             const inputEvent = new Event('input', { bubbles: true });
             emailInput.dispatchEvent(inputEvent);
           }        }
       } else {
-        console.log('[SpeechController] Email input not found');      }
+        debugLog('[SpeechController] Email input not found');      }
     } else if (lowerCommand === 'password') {
-      console.log('[SpeechController] Voice command to focus on password field');
+      debugLog('[SpeechController] Voice command to focus on password field');
       const passwordInput = document.querySelector('input[type="password"], #password, [name="password"]');
       if (passwordInput) {
         passwordInput.focus();
       } else {
-        console.log('[SpeechController] Password input not found');
+        debugLog('[SpeechController] Password input not found');
       }
     } else if (lowerCommand === 'confirm' || lowerCommand === 'confirm password') {
-      console.log('[SpeechController] Voice command to focus on confirm password field');
+      debugLog('[SpeechController] Voice command to focus on confirm password field');
       // Try different strategies to find the confirm password field
       const confirmPasswordInput = document.querySelector(
         '#confirmPassword, [name="confirmPassword"], input[placeholder*="Confirm Password"], input[placeholder*="confirm password"], input[aria-label*="Confirm Password"]'
@@ -1107,10 +1156,10 @@ const SpeechController = () => {
         if (passwordInputs.length > 1) {
           passwordInputs[1].focus();
         } else {
-          console.log('[SpeechController] Confirm password input not found');
+          debugLog('[SpeechController] Confirm password input not found');
         }
       }    } else if (lowerCommand === 'review') {
-      console.log('[SpeechController] Voice command to write a review');
+      debugLog('[SpeechController] Voice command to write a review');
       // Initiate review process
       setShowAddReview(true);
       setReviewVoiceState({
@@ -1139,7 +1188,7 @@ const SpeechController = () => {
       });
       
       if (rating !== null) {
-        console.log(`[SpeechController] Setting review rating to ${rating}`);
+        debugLog(`[SpeechController] Setting review rating to ${rating}`);
         setReviewVoiceState(prev => ({
           ...prev,
           step: 'title',
@@ -1159,7 +1208,7 @@ const SpeechController = () => {
       // In title section, specific commands are handled here.
       // Free-form text for the title is handled by processFullTranscript's buffering logic.
       if (lowerCommand === 'next section') {
-        console.log(`[SpeechController] Moving from title to comment section`);
+        debugLog(`[SpeechController] Moving from title to comment section`);
         setReviewVoiceState(prev => ({
           ...prev,
           step: 'comment'
@@ -1167,7 +1216,7 @@ const SpeechController = () => {
         // Reset phrase buffer when moving to a new section
         phraseBufferRef.current = '';
       } else if (lowerCommand === 'clear' || lowerCommand === 'clear text' || lowerCommand === 'clear title') {
-        console.log(`[SpeechController] Clearing title text`);        setReviewVoiceState(prev => ({
+        debugLog(`[SpeechController] Clearing title text`);        setReviewVoiceState(prev => ({
           ...prev,
           reviewData: {
             ...prev.reviewData,
@@ -1183,7 +1232,7 @@ const SpeechController = () => {
       // In comment section, specific commands are handled here.
       // Free-form text for the comment is handled by processFullTranscript's buffering logic.
       if (lowerCommand === 'next section') {
-        console.log(`[SpeechController] Moving from comment to recommendation section`);
+        debugLog(`[SpeechController] Moving from comment to recommendation section`);
         
         // Move to recommendation step
         setReviewVoiceState(prev => ({
@@ -1198,7 +1247,7 @@ const SpeechController = () => {
           step: 'recommendation'
         }));
       } else if (lowerCommand === 'clear' || lowerCommand === 'clear text' || lowerCommand === 'clear comment') {
-        console.log(`[SpeechController] Clearing comment text`);
+        debugLog(`[SpeechController] Clearing comment text`);
         setReviewVoiceState(prev => ({
           ...prev,
           reviewData: {
@@ -1228,7 +1277,7 @@ const SpeechController = () => {
 
       if (isPositive || isNegative) {
         const recommendation = isPositive && !isNegative;
-        console.log(`[SpeechController] Setting review recommendation to ${recommendation}`);
+        debugLog(`[SpeechController] Setting review recommendation to ${recommendation}`);
         setReviewVoiceState(prev => ({
           ...prev,
           step: 'final',
@@ -1244,7 +1293,7 @@ const SpeechController = () => {
         }));
       }
     } else if (reviewVoiceState.active && (lowerCommand.includes('submit review') || lowerCommand.includes('submit'))) {
-      console.log('[SpeechController] Submitting review');
+      debugLog('[SpeechController] Submitting review');
       // Signal to the Reviews component to submit the form
       setVoiceReviewData(prev => ({
         ...prev,
@@ -1264,7 +1313,7 @@ const SpeechController = () => {
       // Reset phrase buffer
       phraseBufferRef.current = '';
     } else if (reviewVoiceState.active && (lowerCommand.includes('cancel review') || lowerCommand.includes('cancel'))) {
-      console.log('[SpeechController] Cancelling review');
+      debugLog('[SpeechController] Cancelling review');
       setShowAddReview(false);
       // Reset review state
       setReviewVoiceState({
@@ -1284,7 +1333,7 @@ const SpeechController = () => {
       // Reset phrase buffer
       phraseBufferRef.current = '';
     } else {
-      console.log('[SpeechController] Command not recognized by handleVoiceCommand:', lowerCommand);
+      debugLog('[SpeechController] Command not recognized by handleVoiceCommand:', lowerCommand);
     }
     
     // Only set lastProcessedCommandRef for commands that should be deduplicated (not repeatable commands)
@@ -1323,12 +1372,12 @@ const SpeechController = () => {
     if (shouldDeduplicateCommand) {
       lastProcessedCommandRef.current = { command: lowerCommand, time: Date.now() };
       
-      // Clear the command reference after timeout only for deduplicated commands
-      if (commandTimeoutRef.current) {
-        clearTimeout(commandTimeoutRef.current);
-      }
+      // A handled command cancels any queued partial phrase / review buffer, as it always did
+      clearCommandTimer();
 
-      commandTimeoutRef.current = setTimeout(() => {
+      // Clear the command reference after timeout only for deduplicated commands
+      clearTimeout(dedupeResetTimerRef.current);
+      dedupeResetTimerRef.current = setTimeout(() => {
         lastProcessedCommandRef.current = { command: '', time: 0 };
       }, 2000);
     }
@@ -1340,7 +1389,7 @@ const SpeechController = () => {
     
     // Check if this transcript is identical to the last one processed (to prevent duplicates)
     if (lastTranscriptRef.current && newTranscript.toLowerCase().trim() === lastTranscriptRef.current.toLowerCase().trim()) {
-      console.log('[SpeechController] Ignoring duplicate transcript:', newTranscript);
+      debugLog('[SpeechController] Ignoring duplicate transcript:', newTranscript);
       return;
     }
     
@@ -1356,29 +1405,39 @@ const SpeechController = () => {
     
     // If this is very similar to the last processed transcript, we may want to wait
     // for more words to come in (partial phrase issue like "excellent" → "excellent product")    // BUT: Skip this delay for critical commands that need immediate processing
-    if ((!isCriticalCommand && 
+    // The recogniser marked this text final: the phrase is complete, so waiting for more words gains nothing
+    const isFinalText = newTranscript === finalTextRef.current;
+
+    const shouldWait = (!isCriticalCommand && 
         lastProcessedCommandRef.current.command && 
         newTranscript.toLowerCase().includes(lastProcessedCommandRef.current.command.toLowerCase()) &&
-        newTranscript.split(' ').length < 5) || isPotentialPartialCommand) {
+        newTranscript.split(' ').length < 5) || isPotentialPartialCommand;
+
+    if (shouldWait && !isFinalText) {
         // If it's a very short phrase, wait a bit longer to see if more words come in
-      console.log('[SpeechController] Detected potential partial phrase, waiting for more input...');
+      debugLog('[SpeechController] Detected potential partial phrase, waiting for more input...');
       
       // Clear any existing timeout and set a new one
-      if (commandTimeoutRef.current) {
-        clearTimeout(commandTimeoutRef.current);
-      }
+      clearCommandTimer();
       
       // IMPROVED: Use longer wait for potential partial commands (especially short ones like "ex")
       const waitTime = isPotentialPartialCommand ? 1500 : 1000; // Use longer wait for potential partial commands
       
-      commandTimeoutRef.current = setTimeout(() => {
-        console.log('[SpeechController] Processing after wait: ', newTranscript);
+      const run = () => {
+        commandTimeoutRef.current = null;
+        pendingPartialRef.current = null;
+        debugLog('[SpeechController] Processing after wait: ', newTranscript);
         processFullTranscript(newTranscript);
-      }, waitTime);
+      };
+      commandTimeoutRef.current = setTimeout(run, waitTime);
+      pendingPartialRef.current = { text: newTranscript, run };
       
       return;
     }
     
+    // A final phrase skips the wait, but still cancels what the wait would have replaced
+    if (shouldWait) clearCommandTimer();
+
     // Process the transcript immediately (including critical commands)
     processFullTranscript(newTranscript);
   };
@@ -1387,7 +1446,7 @@ const SpeechController = () => {
   const processFullTranscript = (transcriptText) => {
     const cleanedTranscript = removeStutteredPhrases(removeDuplicateWords(transcriptText));
     const lowerTranscript = cleanedTranscript.toLowerCase().trim();
-    console.log('[SpeechController] Processing complete transcript:', lowerTranscript);
+    debugLog('[SpeechController] Processing complete transcript:', lowerTranscript);
     
     let foundCommand = false;    const commands = {
       // Essential commands only - ordered by priority
@@ -1431,7 +1490,7 @@ const SpeechController = () => {
     const unlikeMatch = lowerTranscript.match(/\bunlike\s+(\w+)\b/);
     if (unlikeMatch) {
       const numberText = unlikeMatch[1];
-      console.log(`[SpeechController] Detected "unlike ${numberText}" command`);
+      debugLog(`[SpeechController] Detected "unlike ${numberText}" command`);
       handleVoiceCommand(`unlike ${numberText}`);
       foundCommand = true;
       return; // Exit early to prevent double processing
@@ -1441,7 +1500,7 @@ const SpeechController = () => {
     const likeMatch = lowerTranscript.match(/\blike\s+(\w+)\b/);
     if (!foundCommand && likeMatch) {
       const numberText = likeMatch[1];
-      console.log(`[SpeechController] Detected "like ${numberText}" command`);
+      debugLog(`[SpeechController] Detected "like ${numberText}" command`);
       handleVoiceCommand(`like ${numberText}`);
       foundCommand = true;
       return; // Exit early to prevent double processing
@@ -1466,7 +1525,7 @@ const SpeechController = () => {
       ];      
       // Special handling for "next section" command to ensure it works in comment step
       if (lowerTranscript === 'next section' && reviewVoiceState.step === 'comment') {
-        console.log('[SpeechController] Detected critical "next section" command in comment step, handling directly');
+        debugLog('[SpeechController] Detected critical "next section" command in comment step, handling directly');
         handleVoiceCommand('next section');
         foundCommand = true;
         return; // Exit early to ensure the command is processed
@@ -1505,19 +1564,20 @@ const SpeechController = () => {
           !lowerTranscript.includes('next section')) { // Also prevent longer phrases containing "next section"
 
         phraseBufferRef.current = lowerTranscript;
-        console.log(`[SpeechController] Phrase buffer SET to: "${phraseBufferRef.current}" (based on transcript: "${lowerTranscript}")`);
+        debugLog(`[SpeechController] Phrase buffer SET to: "${phraseBufferRef.current}" (based on transcript: "${lowerTranscript}")`);
 
-        clearTimeout(commandTimeoutRef.current);
+        clearCommandTimer();
         commandTimeoutRef.current = setTimeout(() => {
+          commandTimeoutRef.current = null;
           const completePhrase = phraseBufferRef.current.trim();
           phraseBufferRef.current = '';        if (completePhrase) {
-          console.log(`[SpeechController] Timeout: Processing buffered phrase: "${completePhrase}"`);
+          debugLog(`[SpeechController] Timeout: Processing buffered phrase: "${completePhrase}"`);
           let cleanedForRepetitionCheck = removeDuplicateWords(completePhrase);
           let finalPhraseToAppend = removeStutteredPhrases(cleanedForRepetitionCheck);
           finalPhraseToAppend = finalPhraseToAppend.trim();
           cleanedForRepetitionCheck = finalPhraseToAppend;
 
-          console.log(`[SpeechController] Timeout: Fully cleaned phrase: "${finalPhraseToAppend}" (from "${completePhrase}")`);          // Final check to ensure "next section" is never added to text fields
+          debugLog(`[SpeechController] Timeout: Fully cleaned phrase: "${finalPhraseToAppend}" (from "${completePhrase}")`);          // Final check to ensure "next section" is never added to text fields
           if (finalPhraseToAppend && 
               finalPhraseToAppend.toLowerCase() !== 'next section' && 
               !finalPhraseToAppend.toLowerCase().includes('next section')) {
@@ -1525,7 +1585,7 @@ const SpeechController = () => {
               // Update only once to prevent duplication
               setReviewVoiceState(prev => {
                 if (prev.reviewData.title && isJustRepetition(prev.reviewData.title, cleanedForRepetitionCheck)) {
-                  console.log('[SpeechController] Detected repetition in title, not adding');
+                  debugLog('[SpeechController] Detected repetition in title, not adding');
                   return prev;
                 }
                 const newTitle = prev.reviewData.title ? `${prev.reviewData.title} ${finalPhraseToAppend}` : finalPhraseToAppend;
@@ -1546,7 +1606,7 @@ const SpeechController = () => {
               // Update only once to prevent duplication
               setReviewVoiceState(prev => {
                 if (prev.reviewData.reviewText && isJustRepetition(prev.reviewData.reviewText, cleanedForRepetitionCheck)) {
-                  console.log('[SpeechController] Detected repetition in comment, not adding');
+                  debugLog('[SpeechController] Detected repetition in comment, not adding');
                   return prev;
                 }
                 const newText = prev.reviewData.reviewText ? `${prev.reviewData.reviewText} ${finalPhraseToAppend}` : finalPhraseToAppend;
@@ -1610,7 +1670,7 @@ const SpeechController = () => {
     // IMPROVED: Special protection for short commands like "exit" to prevent "ex" from being processed
     // Skip commands that are too short (less than 3 characters) - likely partial transcripts
     if (!foundCommand && lowerTranscript.length < 3) {
-      console.log(`[SpeechController] Skipping short transcript: "${lowerTranscript}" - likely partial`);
+      debugLog(`[SpeechController] Skipping short transcript: "${lowerTranscript}" - likely partial`);
       return;
     }
       // Check if there's a focused input element and no command was found
@@ -1628,7 +1688,7 @@ const SpeechController = () => {
       const isExactSpecialCommand = specialCommands.includes(lowerTranscript);
       
       if (isExactSpecialCommand) {
-        console.log(`[SpeechController] Special command detected: "${lowerTranscript}"`);
+        debugLog(`[SpeechController] Special command detected: "${lowerTranscript}"`);
         if (lowerTranscript === 'refresh') {
           handleVoiceCommand('refresh');
         } else {
@@ -1640,7 +1700,7 @@ const SpeechController = () => {
         // Skip for password fields for security
         const inputType = focusedElement.getAttribute('type') || 'text';
         if (inputType !== 'password' && inputType !== 'email') {
-          console.log('[SpeechController] Direct input to focused field:', lowerTranscript);
+          debugLog('[SpeechController] Direct input to focused field:', lowerTranscript);
           
           // Check if the input type supports selection
           const supportsSelection = focusedElement.tagName === 'TEXTAREA' || 
@@ -1655,7 +1715,7 @@ const SpeechController = () => {
           
           // Insert text at cursor position or append to end
           const newValue = currentValue.substring(0, startPos) + lowerTranscript + currentValue.substring(endPos);
-          focusedElement.value = newValue;
+          setFieldValue(focusedElement, newValue);
           
           // Set cursor position after the inserted text only for input types that support it
           if (supportsSelection) {
@@ -1663,7 +1723,7 @@ const SpeechController = () => {
               focusedElement.selectionStart = startPos + lowerTranscript.length;
               focusedElement.selectionEnd = startPos + lowerTranscript.length;
             } catch (e) {
-              console.log('[SpeechController] Could not set selection for this input type:', inputType);
+              debugLog('[SpeechController] Could not set selection for this input type:', inputType);
             }
           }
           
@@ -1692,21 +1752,12 @@ const SpeechController = () => {
     }
     
     if (!foundCommand && !reviewVoiceState.active) { // Only log if not in active review and command not found
-        console.log('[SpeechController] processFullTranscript: Command not recognized or already handled by review input:', lowerTranscript);
+        debugLog('[SpeechController] processFullTranscript: Command not recognized or already handled by review input:', lowerTranscript);
     }
     
     lastTranscriptRef.current = cleanedTranscript;
   };
-  useEffect(() => {
-    return () => {
-      if (scrollIntervalRef.current) clearInterval(scrollIntervalRef.current);
-      if (commandTimeoutRef.current) clearTimeout(commandTimeoutRef.current);
-      itemCommandProcessingRef.current = false; // Reset item processing flag on cleanup
-      try {
-        recognitionRef.current?.stop();
-      } catch {}
-    };
-  }, []);
+  handleVoiceCommandRef.current = handleVoiceCommand;
 
   useEffect(() => {
     processTranscriptChange(transcript);
@@ -1729,8 +1780,8 @@ const SpeechController = () => {
     const globalTranscriptHandler = (event) => {
       const transcript = event.detail?.transcript;
       if (transcript && detectExitCommand(transcript)) {
-        console.log('[SpeechController] Global handler caught exit command:', transcript);
-        handleVoiceCommand('exit');
+        debugLog('[SpeechController] Global handler caught exit command:', transcript);
+        handleVoiceCommandRef.current('exit');
       }
     };
 
@@ -1746,9 +1797,51 @@ const SpeechController = () => {
 
     recognitionRef.current = recognitionInstance; // Store instance for access in cleanup
 
+    let restartDelay = 0; // 0 = restart immediately on end; grows after fatal errors
+    let restartTimer = null;
+    let micPermission = null;
+
+    const startRecognition = () => {
+      restartTimer = null;
+      if (recognitionRef.current !== recognitionInstance) return; // unmounted meanwhile
+      if (document.hidden) return; // resumes from the visibilitychange handler
+      try {
+        recognitionInstance.start();
+      } catch (e) {
+        // InvalidStateError just means it is already running
+        if (e.name !== 'InvalidStateError') console.error('[SpeechController] Error starting speech recognition:', e);
+      }
+    };
+
+    // Background tab: stop streaming the mic; start again as soon as the tab is visible
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        try { recognitionInstance.stop(); } catch {}
+      } else if (!restartTimer) {
+        startRecognition();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    // If the user allows the microphone while we're backing off, start listening right away
+    if (navigator.permissions && navigator.permissions.query) {
+      navigator.permissions.query({ name: 'microphone' }).then((status) => {
+        if (recognitionRef.current !== recognitionInstance) return;
+        micPermission = status;
+        status.onchange = () => {
+          if (status.state === 'granted' && restartTimer) {
+            clearTimeout(restartTimer);
+            restartDelay = 0;
+            startRecognition();
+          }
+        };
+      }).catch(() => {});
+    }
+
     recognitionInstance.onstart = () => {
-      console.log('[SpeechController] Speech recognition service started.');
+      debugLog('[SpeechController] Speech recognition service started.');
     };    recognitionInstance.onresult = (event) => {
+      restartDelay = 0; // hearing speech means the mic works again
       let interimTranscript = '';
       let finalTranscript = '';
       
@@ -1760,14 +1853,23 @@ const SpeechController = () => {
           interimTranscript += event.results[i][0].transcript + ' '; // Add space for interim results too
         }
       }
+
+      // New utterance: forget the last phrase, so saying the same command again later works.
+      // (Repeats within 2s are still blocked by lastProcessedCommandRef.)
+      if (utteranceDoneRef.current) {
+        utteranceDoneRef.current = false;
+        lastTranscriptRef.current = '';
+        setTranscript(''); // lets the same text re-trigger the transcript effect
+      }
+      if (finalTranscript) utteranceDoneRef.current = true;
         // Apply advanced deduplication to final transcript before processing
       if (finalTranscript) {
         const cleanedFinalTranscript = removeStutteredPhrases(removeDuplicateWords(finalTranscript));
-        console.log(`[SpeechController] Final transcript cleaned: "${finalTranscript}" → "${cleanedFinalTranscript}"`);
+        debugLog(`[SpeechController] Final transcript cleaned: "${finalTranscript}" → "${cleanedFinalTranscript}"`);
           // First, check if this is a duplicate of the most recently processed command
         const isDuplicate = cleanedFinalTranscript.trim().toLowerCase() === lastProcessedCommandRef.current.command.toLowerCase();
         if (isDuplicate) {
-          console.log('[SpeechController] Skipping duplicate transcript:', cleanedFinalTranscript.trim());
+          debugLog('[SpeechController] Skipping duplicate transcript:', cleanedFinalTranscript.trim());
           return;
         }
         
@@ -1777,38 +1879,22 @@ const SpeechController = () => {
           detail: { transcript: cleanedFinalTranscript.trim() },
           bubbles: true
         });
-        document.dispatchEvent(customEvent);        // Store in a buffer to prevent cutting off phrases
-        if (reviewVoiceState.active && (reviewVoiceState.step === 'title' || reviewVoiceState.step === 'comment')) {          // Check for "next section" command - never add it to text fields and ensure it's properly processed
-          const cleanedLower = cleanedFinalTranscript.toLowerCase().trim();
-          if (cleanedLower === 'next section' || cleanedLower.includes('next section')) {
-            console.log('[SpeechController] Detected "next section" command in speech recognition result');
-            
-            // Critical fix: Handle the next section command directly and immediately
-            if (reviewVoiceState.step === 'comment') {
-              console.log('[SpeechController] In comment step - directly executing next section command');
-              handleVoiceCommand('next section');
-            } else {
-              // For other states, process through regular flow
-              setTranscript('next section');
-            }
-            return; // Exit to prevent treating as text
+        document.dispatchEvent(customEvent);
+
+        // Review title/comment dictation is buffered later, in processFullTranscript (which sees the current review state)
+        const finalText = cleanedFinalTranscript.trim();
+        if (finalText) {
+          finalTextRef.current = finalText;
+          const pending = pendingPartialRef.current;
+          if (pending && pending.text === finalText) {
+            // Same text is already queued from an interim result; the phrase is complete, so run it now
+            clearCommandTimer();
+            pending.run();
           }
-          
-          // If we're in title or comment mode, buffer the speech to ensure we get complete phrases
-          clearTimeout(commandTimeoutRef.current);
-          
-          commandTimeoutRef.current = setTimeout(() => {
-            if (cleanedFinalTranscript.trim()) {
-              setTranscript(cleanedFinalTranscript.trim());
-            }
-          }, 800); // Wait to capture more complete phrases
-        } else {
-          // For other commands, process immediately
-          if (cleanedFinalTranscript.trim()) {
-            setTranscript(cleanedFinalTranscript.trim());
-          }
+          setTranscript(finalText);
         }
       } else if (interimTranscript) {
+        finalTextRef.current = ''; // new speech in progress: an earlier final no longer describes it
         // Also clean interim results for better user feedback
         const cleanedInterimTranscript = removeDuplicateWords(interimTranscript);
         // Don't set transcript for very short interim results as they're likely incomplete
@@ -1819,36 +1905,43 @@ const SpeechController = () => {
     };
 
     recognitionInstance.onerror = (event) => {
-      console.error('[SpeechController] Speech recognition error:', event.error, 'Message:', event.message);
-      // You might want to add logic here to decide if restarting is appropriate based on the error type
-    };
-
-    recognitionInstance.onend = () => {
-      console.log('[SpeechController] Speech recognition service ended.');
-      // Check if the component is still mounted and recognitionRef still holds this instance
-      // This check helps prevent trying to restart if stop() was called during cleanup
-      if (recognitionRef.current === recognitionInstance) {
-        console.log('[SpeechController] Attempting to restart speech recognition...');
-        try {
-          recognitionInstance.start();
-        } catch (e) {
-          console.error('[SpeechController] Error attempting to restart recognition:', e);
-        }
+      if (FATAL_RECOGNITION_ERRORS.includes(event.error)) {
+        restartDelay = Math.min(restartDelay ? restartDelay * 2 : 1000, MAX_RESTART_DELAY_MS);
+        console.error('[SpeechController] Speech recognition error:', event.error, `- retrying in ${restartDelay / 1000}s`);
       } else {
-        console.log('[SpeechController] Speech recognition ended, but not restarting (likely due to component unmount or instance change).');
+        // 'no-speech' and 'aborted' are routine (silence, tab switch); the restart in onend handles them
+        debugLog('[SpeechController] Speech recognition error:', event.error, 'Message:', event.message);
       }
     };
 
-    try {
-      console.log('[SpeechController] Initializing and starting speech recognition...');
-      recognitionInstance.start();
-    } catch (e) {
-      console.error('[SpeechController] Error starting speech recognition initially:', e);
-    }    return () => {
-      console.log('[SpeechController] Cleanup: Stopping speech recognition.');
+    recognitionInstance.onend = () => {
+      debugLog('[SpeechController] Speech recognition service ended.');
+      // Check if the component is still mounted and recognitionRef still holds this instance
+      // This check helps prevent trying to restart if stop() was called during cleanup
+      if (recognitionRef.current === recognitionInstance) {
+        if (restartDelay) {
+          debugLog(`[SpeechController] Restarting speech recognition in ${restartDelay}ms...`);
+          restartTimer = setTimeout(startRecognition, restartDelay);
+        } else {
+          debugLog('[SpeechController] Attempting to restart speech recognition...');
+          startRecognition();
+        }
+      } else {
+        debugLog('[SpeechController] Speech recognition ended, but not restarting (likely due to component unmount or instance change).');
+      }
+    };
+
+    debugLog('[SpeechController] Initializing and starting speech recognition...');
+    startRecognition();
+
+    return () => {
+      debugLog('[SpeechController] Cleanup: Stopping speech recognition.');
       // Remove custom event listener
       window.removeEventListener('speech-transcript', globalTranscriptHandler);
-      
+      if (restartTimer) clearTimeout(restartTimer);
+      if (micPermission) micPermission.onchange = null;
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+
       if (recognitionRef.current) {
         // Important: Nullify onend before calling stop to prevent restart during cleanup
         recognitionRef.current.onend = null; 
@@ -1856,13 +1949,9 @@ const SpeechController = () => {
         recognitionRef.current = null; // Clear the ref after stopping
       }
       // Clear any timers
-      if (scrollIntervalRef.current) {
-        clearInterval(scrollIntervalRef.current);
-        scrollIntervalRef.current = null;
-      }      if (commandTimeoutRef.current) {
-        clearTimeout(commandTimeoutRef.current);
-        commandTimeoutRef.current = null;
-      }
+      stopScroll();
+      clearCommandTimer();
+      clearTimeout(dedupeResetTimerRef.current);
       // Reset item processing flag
       itemCommandProcessingRef.current = false;
     };  }, []); // Empty dependency array: runs once on mount, cleans up on unmount

@@ -1780,7 +1780,7 @@ padding: 30px 65px;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 30px;
-  border-bottom: 1px solid #e4e4e4;
+  border-bottom: 1px solid var(--border);
   padding-bottom: 15px;
 }
 
@@ -1864,7 +1864,7 @@ padding: 30px 65px;
 
 /* Review Form */
 .review-form {
-  background: #f9f9f9;
+  background: var(--surface-2);
   border-radius: var(--radius-md);
   padding: 25px;
   margin-bottom: 30px;
@@ -1941,13 +1941,13 @@ padding: 30px 65px;
 }
 
 .review-form-actions button:first-child {
-  background: #f1f1f1;
+  background: var(--surface-3);
   border: 1px solid var(--border);
   color: var(--text);
 }
 
 .review-form-actions button:first-child:hover {
-  background: #e4e4e4;
+  background: var(--border);
 }
 
 .review-form-actions .btn-primary {
@@ -1970,7 +1970,7 @@ padding: 30px 65px;
 .no-reviews {
   text-align: center;
   padding: 30px;
-  background: #f9f9f9;
+  background: var(--surface-2);
   border-radius: var(--radius-md);
   color: var(--text-muted);
 }
@@ -3713,22 +3713,24 @@ body {
 
 /* Hero: navy text panel + the full square photo */
 .hero-slideshow-container {
-  height: clamp(380px, 36vw, 520px);
+  height: clamp(400px, 40vw, 580px);
   min-height: 0;
   margin-top: 0;
   background: var(--navy);
 }
 .slide {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); /* text 40%, photo 60% */
+  grid-template-rows: minmax(0, 1fr); /* photo and text stay inside the banner's height */
+  overflow: hidden;
   align-items: stretch;
   background: linear-gradient(135deg, #324d67 0%, #1f3346 100%);
 }
 .slide-content {
   align-self: center;
   text-align: left;
-  max-width: 680px;
-  padding: 48px 56px 64px 96px;
+  max-width: none;
+  padding: 28px 32px 52px 108px; /* left: clears the 30-90px arrow; bottom: room for the dots */
 }
 .slide-subtitle,
 .slide-title,
@@ -3736,23 +3738,26 @@ body {
   text-shadow: none;
 }
 .slide-title {
-  font-size: clamp(2.2rem, 3.6vw, 3.4rem);
+  font-size: clamp(1.8rem, 2.7vw, 2.8rem);
   line-height: 1.15;
   padding-bottom: 0.12em; /* gradient-clipped text cuts off descenders (g, y, p) without room below */
 }
+.slide-button {
+  white-space: nowrap;
+}
 .slide-description {
-  font-size: 1.1rem;
+  font-size: 1rem;
   color: rgba(255, 255, 255, 0.85);
   margin-left: 0;
 }
 .slide-media {
   height: 100%;
-  aspect-ratio: 1 / 1;
+  width: 100%;
   background-size: cover;
   background-position: center;
 }
 .dots-container {
-  left: 96px;
+  left: 108px;
   transform: none;
 }
 
@@ -3792,8 +3797,9 @@ body {
   --footer-bg: #324d67;
   --chip-bg: rgba(50, 77, 103, 0.07);
   --bg-dot: rgba(50, 77, 103, 0.13);
-  --bg-glow-red: rgba(240, 45, 52, 0.10);
-  --bg-glow-navy: rgba(50, 77, 103, 0.18);
+  --bg-glow-red: rgba(240, 45, 52, 0.16);
+  --bg-glow-navy: rgba(50, 77, 103, 0.26);
+  --bg-glow-soft: rgba(240, 45, 52, 0.10);
 }
 [data-theme='dark'] {
   color-scheme: dark;
@@ -3808,8 +3814,9 @@ body {
   --footer-bg: #0a111a;
   --chip-bg: rgba(255, 255, 255, 0.07);
   --bg-dot: rgba(255, 255, 255, 0.05);
-  --bg-glow-red: rgba(240, 45, 52, 0.12);
-  --bg-glow-navy: rgba(50, 77, 103, 0.45);
+  --bg-glow-red: rgba(240, 45, 52, 0.20);
+  --bg-glow-navy: rgba(70, 105, 140, 0.45);
+  --bg-glow-soft: rgba(110, 140, 175, 0.16);
   --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.4);
   --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.45);
   --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.55);
@@ -3818,13 +3825,86 @@ body {
 /* Background: dotted texture over soft brand-colored light */
 body {
   color: var(--text);
-  background:
-    radial-gradient(circle at 1px 1px, var(--bg-dot) 1px, transparent 0) 0 0 / 22px 22px,
-    radial-gradient(1100px 560px at 0% 0%, var(--bg-glow-red), transparent 70%),
-    radial-gradient(1100px 560px at 100% 15%, var(--bg-glow-navy), transparent 70%),
-    var(--page-bg);
-  background-attachment: fixed;
+  background: var(--page-bg);
   transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* Background: fixed layers behind the page (fixed layers don't repaint on scroll) */
+body::before,
+body::after {
+  content: '';
+  position: fixed;
+  z-index: -1;
+  pointer-events: none;
+}
+/* Soft colour glows */
+body::before {
+  inset: -25%;
+  background:
+    radial-gradient(32% 30% at 22% 24%, var(--bg-glow-red), transparent 70%),
+    radial-gradient(38% 34% at 80% 28%, var(--bg-glow-navy), transparent 70%),
+    radial-gradient(30% 28% at 58% 78%, var(--bg-glow-soft), transparent 70%);
+}
+/* Dot grid */
+body::after {
+  inset: 0;
+  background: radial-gradient(circle at 1px 1px, var(--bg-dot) 1px, transparent 0) 0 0 / 22px 22px;
+}
+/* Echoes: rings spread out and fade like sound, from the mic button and from the top left.
+   Only transform and opacity animate, so the GPU does the work and the page isn't repainted. */
+.bg-echoes {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.bg-echo-source {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+.bg-echo-mic { right: 70px; bottom: 70px; } /* centre of the floating mic button */
+.bg-echo-far { left: 14%; top: 30%; }
+.bg-echo-source span {
+  position: absolute;
+  left: -40vmax;
+  top: -40vmax;
+  width: 80vmax;
+  height: 80vmax;
+  border-radius: 50%;
+  border: 3px solid var(--echo-color);
+  opacity: 0;
+  transform: scale(0.04);
+  animation: bg-echo 10s cubic-bezier(0.2, 0.6, 0.35, 1) infinite;
+  will-change: transform, opacity;
+}
+.bg-echo-far span {
+  border-color: var(--echo-color-far);
+  animation-duration: 13s;
+}
+/* staggered; negative delays so rings are already travelling on page load */
+.bg-echo-mic span:nth-child(2) { animation-delay: -2.5s; }
+.bg-echo-mic span:nth-child(3) { animation-delay: -5s; }
+.bg-echo-mic span:nth-child(4) { animation-delay: -7.5s; }
+.bg-echo-far span:nth-child(1) { animation-delay: -1s; }
+.bg-echo-far span:nth-child(2) { animation-delay: -5.33s; }
+.bg-echo-far span:nth-child(3) { animation-delay: -9.66s; }
+@keyframes bg-echo {
+  0%   { transform: scale(0.04); opacity: 0; }
+  8%   { opacity: 1; }
+  100% { transform: scale(1); opacity: 0; }
+}
+:root {
+  --echo-color: rgba(240, 45, 52, 0.45);
+  --echo-color-far: rgba(50, 77, 103, 0.40);
+}
+[data-theme='dark'] {
+  --echo-color: rgba(240, 45, 52, 0.50);
+  --echo-color-far: rgba(130, 160, 195, 0.38);
+}
+@media (prefers-reduced-motion: reduce) {
+  .bg-echoes { display: none; }
 }
 .main-footer {
   background: var(--footer-bg);
@@ -3976,4 +4056,20 @@ input, textarea, select {
 @media (prefers-reduced-motion: reduce) {
   .voice-logo-set, .voice-logo-bars i, .voice-logo-wave { animation: none; }
   .voice-logo-wave { opacity: 0.6; }
+}
+
+/* Text boxes with no background of their own follow the theme (the browser default is grey in dark mode) */
+input, textarea, select {
+  background-color: var(--surface);
+  color: var(--text);
+}
+
+/* Home section panels are slightly see-through so the background echoes show behind them.
+   Cards inside stay solid, so text contrast is unchanged. No backdrop-filter: that would repaint every frame. */
+:root { --surface-glass: rgba(255, 255, 255, 0.74); }
+[data-theme='dark'] { --surface-glass: rgba(22, 33, 49, 0.74); }
+.categories-section,
+.page-section,
+.voice-howto {
+  background: var(--surface-glass);
 }
