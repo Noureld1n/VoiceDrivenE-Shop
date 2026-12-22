@@ -109,7 +109,28 @@ Seeded admin accounts:
 
 Customer accounts are created through the **Register** page.
 
-**Already have an `ecodb` database** (for example, loaded from `DATABASE/DataBase.sql`)? Flyway detects that it is not empty, marks it as already up to date, and leaves your data untouched.
+#### How Flyway decides what to run
+
+**Order comes from the file name.** `V1__create_schema.sql` is version `1`, `V2__seed_data.sql` is version `2` (the text after the two underscores is just a description). Versions are compared as numbers, so `V10` runs after `V9`, and `V1.1` would run between `V1` and `V2`.
+
+**What already ran comes from the `flyway_schema_history` table.** On every startup, before Hibernate or any app code, Flyway checks the database:
+
+| What Flyway finds | What it does |
+|---|---|
+| A `flyway_schema_history` table | Reads the current version from it and runs only newer scripts (normally none: `No migration necessary`) |
+| No history table and **no tables at all** | New database: runs `V1` then `V2` and records both in the history table |
+| No history table but **existing tables** (e.g. an `ecodb` loaded from `DATABASE/DataBase.sql`) | Records the database as version `2` without running anything, so your data is left untouched |
+
+The last row is set by two settings in `application.properties`:
+
+```properties
+spring.flyway.baseline-on-migrate=true   # accept a database that already has tables
+spring.flyway.baseline-version=2         # and record it as version 2 (V1 + V2 already applied)
+```
+
+Flyway only checks whether **tables** exist; it never looks at the data. A database that has the tables but no rows (for example, one created earlier by Hibernate) is still recorded as version 2 and does not get the seed. In that case the startup log shows `Seed data missing...`; reset the database as below.
+
+Flyway also stores a checksum of every script it ran and compares it on each startup, which is why an already-applied script must never be edited.
 
 **Reset to the original data:** drop the database (`DROP DATABASE ecodb;`) and restart the backend.
 
@@ -159,6 +180,7 @@ Open `http://localhost:3000`.
 - **Product images don't show:** the backend is not running from `BACKEND/` (see the note in step 2).
 - **Backend fails with `Communications link failure` / `Access denied`:** MySQL is not running, or the username/password in `application.properties` are wrong.
 - **Backend fails with `Validate failed: Migrations have failed validation` / `checksum mismatch`:** a script in `db/migration/` that already ran was edited. Undo the edit and put the change in a new `V3__...sql` script, or reset the database (see step 1).
+- **Log shows `Seed data missing...` (no products in the store):** the database had tables but no data when Flyway first saw it. Drop it (`DROP DATABASE ecodb;`) and restart the backend.
 - **Backend fails with `Schema-validation: missing column/table`:** an entity was changed without a matching migration. Add a `V3__...sql` script that makes the same change to the tables.
 - **Port already in use:** another app is using `8080` (backend) or `3000` (frontend). Stop it, or pick another port: for the backend change `server.port` in `application.properties` (and update `NEXT_PUBLIC_API_URL` in `ecommerce/.env.local` to match); for the frontend run `npm run dev -- -p 3001`.
 - **Voice control does nothing:** use Chrome, allow microphone access, and open the site on `localhost` (speech recognition needs a secure context).
