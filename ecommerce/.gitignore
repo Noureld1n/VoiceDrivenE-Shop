@@ -1,0 +1,5 @@
+# Next.js build output and cache
+.next/
+
+# Dependencies (restored with npm install)
+node_modules/
