@@ -118,6 +118,8 @@
 				<artifactId>spring-boot-maven-plugin</artifactId>
 				<configuration>
 					<mainClass>com.example.ecodb.Application</mainClass>
+					<!-- Run from BACKEND/ so file.upload-dir=uploads resolves to BACKEND/uploads -->
+					<workingDirectory>${project.basedir}/..</workingDirectory>
 					<excludes>
 						<exclude>
 							<groupId>org.projectlombok</groupId>

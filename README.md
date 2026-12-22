@@ -48,27 +48,29 @@ Built as a graduation project.
 │   │   │   ├── Service/               # Business logic (+ impl/)
 │   │   │   └── util/
 │   │   ├── src/main/resources/
-│   │   │   └── application.properties
-│   │   ├── pom.xml
-│   │   └── mvnw / mvnw.cmd
-│   └── uploads/products/              # Uploaded product images
+│   │   │   ├── application.properties       # MySQL, JWT, mail, upload and logging settings
+│   │   │   └── application-test.properties  # In-memory H2 database used by the tests
+│   │   ├── src/test/java/             # Spring Boot context test
+│   │   ├── pom.xml                    # Maven build
+│   │   └── mvnw / mvnw.cmd            # Maven wrapper (no Maven install needed)
+│   └── uploads/products/              # Product images served at /uploads/products/...
 ├── DATABASE/
-│   ├── UPDATED_ADMIN_DBCODE.sql       # MySQL schema + seed data
+│   ├── DataBase.sql                   # MySQL schema + seed data (categories, admins, products)
 │   ├── FinalGPSchema.mwb              # MySQL Workbench model
 │   └── MysqlSchema.png, class digram.png, Schemas/   # Database and class diagrams
 └── ecommerce/                         # Next.js frontend
     ├── components/                    # UI components (Navbar, Cart, Reviews, SpeechController, ...)
     ├── context/                       # Global state (StateContext)
-    ├── lib/                           # API client, Stripe helper, utilities
+    ├── lib/                           # API client and utilities
     ├── pages/
     │   ├── admin/                     # Admin dashboard (analytics, products, orders, users, ...)
-    │   ├── api/                       # Next.js API routes (Stripe)
     │   ├── order/, order-confirmation/, product/
     │   └── index, login, register, profile, orders, wishlist, checkout, search, ...
     ├── public/                        # Static assets
     ├── styles/                        # CSS modules and global styles
     ├── utils/speechUtils.js
-    ├── .env.local
+    ├── .env.local                     # NEXT_PUBLIC_API_URL (backend address)
+    ├── next.config.mjs
     └── package.json
 ```
 
@@ -78,44 +80,79 @@ Built as a graduation project.
 
 ### Prerequisites
 
-- Java 17+ (or the version your project targets)
-- Maven (the included Maven wrapper is enough)
+- Java 17+ (JDK)
+- No Maven install needed: the project ships with the Maven wrapper (`mvnw`)
 - Node.js 18+ and npm
 - MySQL 8+
 - A Chromium-based browser (Chrome recommended) with a working microphone
 
 ### 1. Database
 
-The schema and seed data are included in a single script. Just run it against your local MySQL server:
+The schema and seed data are included in a single script. Run it against your local MySQL server:
 
 ```bash
-mysql -u root -p < DATABASE/UPDATED_ADMIN_DBCODE.sql
+mysql -u root -p < DATABASE/DataBase.sql
 ```
 
 You can also open the file in MySQL Workbench and execute it.
 
+> ⚠️ The script **drops and recreates** the `ecodb` database, so any existing data in it is lost.
+
+It creates the categories, the 40 original products (their images are already in `BACKEND/uploads/products/`) and three admin accounts:
+
+| Email                | Password   |
+|----------------------|------------|
+| `admin1@ecodb.com`   | `admin123` |
+| `admin2@ecodb.com`   | `admin123` |
+| `newadmin@ecodb.com` | `admin123` |
+
+Customer accounts are created through the **Register** page.
+
 ### 2. Backend (Spring Boot + Maven)
 
-The backend's `application.properties` is already configured with local `localhost` links, so no extra setup is needed. If your local MySQL username or password differ from the ones in that file, update them there.
+The backend's `BACKEND/demo/src/main/resources/application.properties` is already configured for a local MySQL on `localhost:3306`. If your MySQL username or password differ from the ones in that file, update `spring.datasource.username` / `spring.datasource.password` there.
 
 ```bash
 cd BACKEND/demo
-./mvnw spring-boot:run   # on Windows: mvnw.cmd spring-boot:run
+./mvnw spring-boot:run          # Windows (PowerShell / CMD): .\mvnw.cmd spring-boot:run
 ```
 
-The API starts on `http://localhost:8080` by default.
+The first run downloads Maven and the project dependencies, so it takes a few minutes. After that:
+
+- API: `http://localhost:8080`
+- Swagger UI (interactive API docs): `http://localhost:8080/swagger-ui.html`
+- Product images: served from `BACKEND/uploads/` at `http://localhost:8080/uploads/...`
+
+> `spring-boot:run` runs the app from the `BACKEND/` folder so it finds the `uploads/` images. If you start the app another way (e.g. from your IDE), set the working directory to `BACKEND/`, or product images will not load.
+
+Other useful commands (from `BACKEND/demo`):
+
+```bash
+./mvnw test       # run the tests (uses an in-memory H2 database, no MySQL needed)
+./mvnw package    # build a runnable jar into target/
+cd .. && java -jar demo/target/demo-0.0.1-SNAPSHOT.jar   # run the jar from BACKEND/ (see note above)
+```
 
 ### 3. Frontend (Next.js)
 
-The frontend's `.env.local` is already included and points to the local backend, so you can start right away:
+The frontend's `.env.local` is already included and points `NEXT_PUBLIC_API_URL` at the local backend, so you can start right away. Start the backend first.
 
 ```bash
 cd ecommerce
-npm install
+npm install     # needed on first run and after pulling changes to package.json
 npm run dev
 ```
 
 Open `http://localhost:3000`.
+
+> `node_modules/` and `.next/` (Next.js's build cache) are generated locally and are excluded from git by `ecommerce/.gitignore`, so running the app does not create changes to commit. The backend's build output (`BACKEND/demo/target/`) is excluded the same way.
+
+### Troubleshooting
+
+- **Product images don't show:** the backend is not running from `BACKEND/` (see the note in step 2).
+- **Backend fails with `Communications link failure` / `Access denied`:** MySQL is not running, or the username/password in `application.properties` are wrong.
+- **Port already in use:** another app is using `8080` (backend) or `3000` (frontend). Stop it, or pick another port: for the backend change `server.port` in `application.properties` (and update `NEXT_PUBLIC_API_URL` in `ecommerce/.env.local` to match); for the frontend run `npm run dev -- -p 3001`.
+- **Voice control does nothing:** use Chrome, allow microphone access, and open the site on `localhost` (speech recognition needs a secure context).
 
 ---
 
@@ -218,7 +255,7 @@ While reviewing, **`clear`** wipes the current text and **`cancel`** exits the r
 - Complete the remaining pages and polish the UI
 - Make the login and form voice flow more reliable
 - Broader browser support for voice control
-- Add automated tests
+- Add more automated tests
 
 ---
 
