@@ -76,9 +76,11 @@ const Product = ({ product, productNumber }) => {
       <Link href={`/product/${productSlug}`} passHref>
         <a data-product-number={productNumber}>
           <div className='product-card'>            {/* Display product number for voice control */}
-            <div className="product-number-badge">
-              {productNumber !== undefined ? productNumber : 'N/A'}
-            </div>
+            {productNumber !== undefined && (
+              <div className="product-number-badge" aria-label={`Say item ${productNumber} to open`}>
+                <span>item</span> {productNumber}
+              </div>
+            )}
             
             {/* Wishlist Button */}
             {isAuthenticated && (

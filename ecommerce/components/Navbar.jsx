@@ -78,7 +78,7 @@ const Navbar = () => {
           </Link>
 
           <div className='navbar-search'>
-            <SearchBar placeholder="Search for products, brands and more..." />
+            <SearchBar placeholder="Search products" />
           </div>
 
           <div className='navbar-actions'>

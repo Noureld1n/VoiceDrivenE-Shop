@@ -114,7 +114,7 @@ const SearchResults = () => {
       ) : (
         !loading && searchQuery && (
           <div className="no-results">
-            <div className="no-results-icon">🔍</div>
+            <div className="no-results-icon"><AiOutlineSearch /></div>
             <h2>No products found</h2>
             <p>Try adjusting your search terms or browse our categories</p>
             <button 

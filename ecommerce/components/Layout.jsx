@@ -17,7 +17,7 @@ const Layout = ({children}) => {
         </title>
       </Head>
       {!isAdminPage && (
-        // Background echoes: sound rings spreading from the mic button and from the top left (CSS in globals.css)
+        // Background echoes: sound rings spreading from the mic button and from the top left (CSS in styles/global/08-theme-background.css)
         <div className='bg-echoes' aria-hidden='true'>
           <div className='bg-echo-source bg-echo-mic'><span /><span /><span /><span /></div>
           <div className='bg-echo-source bg-echo-far'><span /><span /><span /></div>
