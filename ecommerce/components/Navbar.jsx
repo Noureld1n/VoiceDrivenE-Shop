@@ -18,6 +18,8 @@ const Navbar = () => {
   const router = useRouter();
   const { showCart, setShowCart, totalQuantities, user, isAuthenticated, logout, setVoiceCommandCategory, activeCategory } = useStateContext();
   const [showUserMenu, setShowUserMenu] = useState(false);
+  // admins have no customer record: no orders, wishlist or cart for them in the store
+  const isAdmin = user?.role === 'ADMIN' || user?.role === 'ROLE_ADMIN';
   const [isVisible, setIsVisible] = useState(true);
   const [lastScrollY, setLastScrollY] = useState(0);
   const [theme, setTheme] = useState('light');
@@ -93,9 +95,13 @@ const Navbar = () => {
                 {showUserMenu && (
                   <div className='user-dropdown'>
                     <Link href="/profile"><div className='dropdown-item' onClick={() => setShowUserMenu(false)}>Profile</div></Link>
-                    <Link href="/orders"><div className='dropdown-item' onClick={() => setShowUserMenu(false)}>Orders</div></Link>
-                    <Link href="/wishlist"><div className='dropdown-item' onClick={() => setShowUserMenu(false)}>Wishlist</div></Link>
-                    {user?.role === 'ADMIN' && (
+                    {!isAdmin && (
+                      <>
+                        <Link href="/orders"><div className='dropdown-item' onClick={() => setShowUserMenu(false)}>Orders</div></Link>
+                        <Link href="/wishlist"><div className='dropdown-item' onClick={() => setShowUserMenu(false)}>Wishlist</div></Link>
+                      </>
+                    )}
+                    {isAdmin && (
                       <>
                         <div className='dropdown-divider'></div>
                         <Link href="/admin"><div className='dropdown-item admin-item' onClick={() => setShowUserMenu(false)}>Admin Dashboard</div></Link>
@@ -125,24 +131,28 @@ const Navbar = () => {
               {theme === 'dark' ? <BsSun /> : <BsMoon />}
             </button>
 
-            <Link href={isAuthenticated ? '/wishlist' : '/login'}>
-              <a className='nav-icon-link' aria-label="Saved items">
-                <AiOutlineHeart />
-              </a>
-            </Link>
+            {!isAdmin && (
+              <>
+                <Link href={isAuthenticated ? '/wishlist' : '/login'}>
+                  <a className='nav-icon-link' aria-label="Saved items">
+                    <AiOutlineHeart />
+                  </a>
+                </Link>
 
-            <button type='button' className='cart-icon' onClick={() => setShowCart(true)} aria-label="Open cart">
-              <AiOutlineShopping />
-              <span className='cart-item-qty'>{totalQuantities}</span>
-            </button>
+                <button type='button' className='cart-icon' onClick={() => setShowCart(true)} aria-label="Open cart">
+                  <AiOutlineShopping />
+                  <span className='cart-item-qty'>{totalQuantities}</span>
+                </button>
+              </>
+            )}
           </div>
         </div>
       </div>
 
       <nav className='nav-categories'>
         <div className='nav-inner'>
-          <button type='button' className='nav-categories-all' onClick={() => goToSection('shop-categories')}>
-            <BiCategoryAlt /> Browse categories
+          <button type='button' className='nav-categories-all' onClick={() => goToSection('shop-categories')} aria-label='Browse categories'>
+            <BiCategoryAlt aria-hidden='true' /> <span className='nav-categories-label'>Browse categories</span>
           </button>
           {navCategories.map((name) => (
             <button
@@ -160,7 +170,7 @@ const Navbar = () => {
       </nav>
     </div>
     {/* Outside the header: its hide-on-scroll transform would otherwise move the fixed cart drawer */}
-    {showCart && <Cart />}
+    {!isAdmin && <Cart open={showCart} />}
     </>
   );
 };

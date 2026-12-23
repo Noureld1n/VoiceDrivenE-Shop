@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import Link from 'next/link';
 import { AiOutlineArrowLeft, AiOutlineArrowRight } from 'react-icons/ai';
 
 const HerroBanner = () => {
@@ -90,9 +89,13 @@ const HerroBanner = () => {
                 <p className="slide-subtitle">{slide.subtitle}</p>
                 <h1 className="slide-title">{slide.title}</h1>
                 <p className="slide-description">{slide.description}</p>
-                <Link href={slide.buttonLink}>
-                  <button className="slide-button">{slide.buttonText}</button>
-                </Link>
+                <button
+                  type="button"
+                  className="slide-button"
+                  onClick={() => document.getElementById(slide.buttonLink.split('#')[1])?.scrollIntoView({ behavior: 'smooth' })}
+                >
+                  {slide.buttonText}
+                </button>
               </div>
             </div>
             {/* Photos are square: shown whole in their own panel instead of cropped as a wide background */}

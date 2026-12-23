@@ -10,7 +10,7 @@ import { getImageUrl } from '../lib/client';
 
 
 
-const Cart = () => {
+const Cart = ({ open }) => {
   const cartRef = useRef();
   const router = useRouter();
   const { totalPrice, totalQuantities, cartItems, setShowCart, toggleCartItemQuanitity, onRemove, isAuthenticated } = useStateContext();
@@ -35,7 +35,7 @@ const Cart = () => {
 
 
   return (
-    <div className="cart-wrapper" ref={cartRef}>
+    <div className={`cart-wrapper${open ? ' is-open' : ''}`} ref={cartRef} aria-hidden={!open}>
       <div className="cart-container">
         <button
         type="button"

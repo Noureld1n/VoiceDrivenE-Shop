@@ -27,7 +27,7 @@ const Product = ({ product, productNumber }) => {
   // Check if product is in wishlist when component mounts
   useEffect(() => {
     const checkWishlistStatus = async () => {
-      if (!isAuthenticated || !productId) return;
+      if (!isAuthenticated || !productId || user?.role === 'ROLE_ADMIN') return; // admins have no wishlist
       
       try {
         const response = await api.wishlist.get();
@@ -43,7 +43,7 @@ const Product = ({ product, productNumber }) => {
     };
 
     checkWishlistStatus();
-  }, [isAuthenticated, productId]);
+  }, [isAuthenticated, productId, user]);
 
   const handleWishlistToggle = async (e) => {
     e.preventDefault();

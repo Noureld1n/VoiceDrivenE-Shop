@@ -4,6 +4,7 @@ import { useRouter } from 'next/router';
 import Navbar from './Navbar';
 import FooterBanner from './FooterBanner';
 import SpeechController from './SpeechController';
+import AdminShell from './AdminShell';
 
 const Layout = ({children}) => {
   const router = useRouter();
@@ -28,7 +29,7 @@ const Layout = ({children}) => {
         </header>
       )}
       <main className={`main-container ${isAdminPage ? 'admin-main' : ''}`}>
-        {children}
+        {isAdminPage ? <AdminShell>{children}</AdminShell> : children}
       </main>
       {!isAdminPage && (
         <footer>
