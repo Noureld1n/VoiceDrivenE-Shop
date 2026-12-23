@@ -4,6 +4,12 @@ A full-stack e-commerce web application with a **hands-free voice control layer*
 
 Built as a graduation project.
 
+<p align="center">
+  <a href="Docs/videos/voishop-desktop.mp4?raw=true"><img src="Docs/videos/voishop-desktop.webp" width="74%" alt="VoiShop on a desktop in dark mode: a category picked, a product opened by saying item one, added to the cart, then check out and orders by voice"></a>
+  <a href="Docs/videos/voishop-phone.mp4?raw=true"><img src="Docs/videos/voishop-phone.webp" width="23.4%" alt="VoiShop on a phone in dark mode: the same path from the home page to checkout and order history, by tap and by voice"></a>
+</p>
+
+The previews are silent. Select one to download the full video with sound: [desktop](Docs/videos/voishop-desktop.mp4?raw=true), [phone](Docs/videos/voishop-phone.mp4?raw=true). The shopper, address and orders in them are placeholders.
 
 ---
 
