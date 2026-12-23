@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
+import { AiOutlineArrowLeft } from 'react-icons/ai';
 import { useStateContext } from '../../context/StateContext';
 import { api, getImageUrl } from '../../lib/client';
 import styles from '../../styles/order-detail.module.css';
@@ -60,33 +61,17 @@ const OrderDetail = () => {
   const getStatusColor = (status) => {
     switch (status?.toLowerCase()) {
       case 'pending':
-        return '#f39c12';
+        return '#d97706';
       case 'processing':
-        return '#3498db';
+        return '#3b82f6';
       case 'shipped':
-        return '#9b59b6';
+        return '#8b5cf6';
       case 'delivered':
-        return '#27ae60';
+        return '#16a34a';
       case 'cancelled':
-        return '#e74c3c';
+        return '#f02d34';
       default:
-        return '#95a5a6';
-    }
-  };
-  const getStatusIcon = (status) => {
-    switch (status?.toLowerCase()) {
-      case 'pending':
-        return '⏳';
-      case 'processing':
-        return '⚙️';
-      case 'shipped':
-        return '🚛';
-      case 'delivered':
-        return '✅';
-      case 'cancelled':
-        return '❌';
-      default:
-        return '📦';
+        return '#6b7280';
     }
   };
 
@@ -118,8 +103,8 @@ const OrderDetail = () => {
         <div className={styles.error}>
           <h2>Order Not Found</h2>
           <p>{error}</p>
-          <Link href="/orders" className={styles.backToOrdersBtn}>
-            Back to Orders
+          <Link href="/orders">
+            <a className={styles.backToOrdersBtn}>Back to Orders</a>
           </Link>
         </div>
       </div>
@@ -141,7 +126,8 @@ const OrderDetail = () => {
           className={styles.backButton}
           onClick={() => router.back()}
         >
-          ← Back
+          <AiOutlineArrowLeft />
+          Back
         </button>
         <h1>Order Details</h1>
       </div>
@@ -159,9 +145,8 @@ const OrderDetail = () => {
             <div className={styles.orderStatus}>
               <span 
                 className={styles.statusBadge}
-                style={{ backgroundColor: getStatusColor(order.orderStatus) }}
+                style={{ '--status': getStatusColor(order.orderStatus) }}
               >
-                {getStatusIcon(order.orderStatus)}
                 {order.orderStatus}
               </span>
             </div>
@@ -246,8 +231,7 @@ const OrderDetail = () => {
             </button>
           )}<button 
             onClick={() => router.push('/orders')} 
-            className={styles.cancelButton}
-            style={{ backgroundColor: '#3498db' }}
+            className={styles.primaryButton}
           >
             View All Orders
           </button>

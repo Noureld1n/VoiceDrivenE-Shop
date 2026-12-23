@@ -23,7 +23,7 @@ const ProductDetails = () => {
   const [isInWishlist, setIsInWishlist] = useState(false);
   const [wishlistLoading, setWishlistLoading] = useState(false);
   
-  const { decQty, incQty, qty, onAdd, setShowCart, isAuthenticated } = useStateContext();// Load product data when slug changes
+  const { decQty, incQty, qty, onAdd, setShowCart, isAuthenticated, user } = useStateContext();// Load product data when slug changes
   useEffect(() => {
     if (!slug) return;
     
@@ -141,7 +141,7 @@ const ProductDetails = () => {
   // Check if product is in wishlist when product loads
   useEffect(() => {
     const checkWishlistStatus = async () => {
-      if (!isAuthenticated || !product) return;
+      if (!isAuthenticated || !product || user?.role === 'ROLE_ADMIN') return; // admins have no wishlist
       
       const productId = product.productId || product.id;
       if (!productId) return;
@@ -159,7 +159,7 @@ const ProductDetails = () => {
     };
 
     checkWishlistStatus();
-  }, [isAuthenticated, product]);
+  }, [isAuthenticated, product, user]);
 
   const handleWishlistToggle = async () => {
     if (!isAuthenticated) {

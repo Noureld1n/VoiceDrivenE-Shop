@@ -139,12 +139,14 @@ const OrderConfirmation = () => {
         )}
 
         <div className={styles.actions}>
-          <Link href={`/order/${order.orderId}`} className={styles.viewOrderBtn}>
-            View Order Details
+          <Link href={`/order/${order.orderId}`}>
+            <a className={styles.viewOrderBtn}>View Order Details</a>
           </Link>
-          <Link href="/" className={styles.continueShoppingBtn}>
-            <AiOutlineShoppingCart />
-            Continue Shopping
+          <Link href="/">
+            <a className={styles.continueShoppingBtn}>
+              <AiOutlineShoppingCart />
+              Continue Shopping
+            </a>
           </Link>
         </div>
       </div>
