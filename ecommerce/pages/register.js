@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { toast } from 'react-hot-toast';
 import { useStateContext } from '../context/StateContext';
 import { AiOutlineEye, AiOutlineEyeInvisible } from 'react-icons/ai';
+import AuthAside from '../components/AuthAside';
 
 const Register = () => {
   const router = useRouter();
@@ -64,7 +65,7 @@ const Register = () => {
         phone,
         password
       });
-      toast.success('Registration successful! Redirecting to login...');
+      toast.success('Account created. Sign in to continue');
       // Redirect to login page instead of home
       setTimeout(() => {
         router.push('/login');
@@ -88,14 +89,19 @@ const Register = () => {
 
   return (
     <div className="auth-container">
-      <div className="auth-form">
+      <div className="auth-form auth-split">
+        <AuthAside
+          title="One account for the whole store"
+          text="Save favourites, track every order and check out by voice."
+        />
+        <div className="auth-main">
         <div className="auth-header">
-          <h1>Create Account</h1>
-          <p>Join us today! Please fill in your information to get started.</p>
+          <h1>Create an account</h1>
+          <p>You will sign in with this email and password</p>
         </div>        <form onSubmit={handleSubmit} className="auth-form-content">
           <div className="form-row">
             <div className="form-group">
-              <label htmlFor="firstName">First Name</label>
+              <label htmlFor="firstName">First name</label>
               <input
                 type="text"
                 id="firstName"
@@ -104,12 +110,12 @@ const Register = () => {
                 onChange={handleChange}
                 required
                 className="form-input"
-                placeholder="Enter your first name"
+                placeholder="Sara"
               />
             </div>
 
             <div className="form-group">
-              <label htmlFor="lastName">Last Name</label>
+              <label htmlFor="lastName">Last name</label>
               <input
                 type="text"
                 id="lastName"
@@ -118,13 +124,13 @@ const Register = () => {
                 onChange={handleChange}
                 required
                 className="form-input"
-                placeholder="Enter your last name"
+                placeholder="Adel"
               />
             </div>          </div>
           
           <div className="form-row">
             <div className="form-group">
-              <label htmlFor="email">Email Address</label>
+              <label htmlFor="email">Email</label>
               <input
                 type="email"
                 id="email"
@@ -133,12 +139,12 @@ const Register = () => {
                 onChange={handleChange}
                 required
                 className="form-input"
-                placeholder="Enter your email"
+                placeholder="you@example.com"
               />
             </div>
 
             <div className="form-group">
-              <label htmlFor="phone">Phone Number</label>
+              <label htmlFor="phone">Phone number</label>
               <input
                 type="tel"
                 id="phone"
@@ -147,7 +153,7 @@ const Register = () => {
                 onChange={handleChange}
                 required
                 className="form-input"
-                placeholder="Enter your phone number (10-15 digits)"
+                placeholder="10 to 15 digits"
                 pattern="[0-9]{10,15}"
                 title="Please enter a valid phone number (10-15 digits)"
               />
@@ -166,11 +172,12 @@ const Register = () => {
                   onChange={handleChange}
                   required
                   className="form-input"
-                  placeholder="Enter your password (min. 6 characters)"
+                  placeholder="At least 6 characters"
                 />
                 <button
                   type="button"
                   className="password-toggle"
+                  aria-label="Show or hide password"
                   onClick={() => setShowPassword(!showPassword)}
                 >
                   {showPassword ? <AiOutlineEyeInvisible /> : <AiOutlineEye />}
@@ -179,7 +186,7 @@ const Register = () => {
             </div>
 
             <div className="form-group">
-              <label htmlFor="confirmPassword">Confirm Password</label>
+              <label htmlFor="confirmPassword">Confirm password</label>
               <div className="password-input-container">
                 <input
                   type={showConfirmPassword ? 'text' : 'password'}
@@ -189,11 +196,12 @@ const Register = () => {
                   onChange={handleChange}
                   required
                   className="form-input"
-                  placeholder="Confirm your password"
+                  placeholder="Repeat the password"
                 />
                 <button
                   type="button"
                   className="password-toggle"
+                  aria-label="Show or hide password"
                   onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                 >
                   {showConfirmPassword ? <AiOutlineEyeInvisible /> : <AiOutlineEye />}
@@ -207,7 +215,7 @@ const Register = () => {
               disabled={isLoading}
               className="auth-button"
             >
-              {isLoading ? 'Creating Account...' : 'Create Account'}
+              {isLoading ? 'Creating account…' : 'Create account'}
             </button>
           </div>
         </form>
@@ -216,9 +224,10 @@ const Register = () => {
           <p>
             Already have an account?{' '}
             <Link href="/login">
-              <a className="auth-link">Sign in here</a>
+              <a className="auth-link">Sign in</a>
             </Link>
           </p>
+        </div>
         </div>
       </div>
     </div>

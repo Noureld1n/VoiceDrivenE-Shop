@@ -4,6 +4,10 @@ export default function Document() {
   return (
     <Html lang="en">
       <Head>
+        <link
+          href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&display=swap"
+          rel="stylesheet"
+        />
         {/* Apply the saved (or system) theme before first paint so dark mode doesn't flash light */}
         <script
           dangerouslySetInnerHTML={{

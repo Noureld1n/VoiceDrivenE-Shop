@@ -368,8 +368,8 @@ const Profile = () => {
               {passwordData.newPassword && passwordData.confirmPassword && (
                 <div className={`${styles.passwordMatch} ${passwordData.newPassword === passwordData.confirmPassword ? styles.match : styles.noMatch}`}>
                   {passwordData.newPassword === passwordData.confirmPassword ? 
-                    '✓ Passwords match' : 
-                    '✗ Passwords do not match'
+                    'Passwords match' : 
+                    'Passwords do not match'
                   }
                 </div>
               )}

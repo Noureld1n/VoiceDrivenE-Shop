@@ -1,3 +1,4 @@
+import { AiOutlineHeart } from 'react-icons/ai';
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import { useStateContext } from '../context/StateContext';
@@ -93,7 +94,7 @@ const Wishlist = () => {
       
       {wishlistItems.length === 0 ? (
         <div className={styles.emptyWishlist}>
-          <div className={styles.emptyIcon}>💝</div>
+          <div className={styles.emptyIcon}><AiOutlineHeart /></div>
           <h2>Your wishlist is empty</h2>
           <p>Save items you love to your wishlist to buy them later</p>
           <button 

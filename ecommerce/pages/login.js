@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { toast } from 'react-hot-toast';
 import { useStateContext } from '../context/StateContext';
 import { AiOutlineEye, AiOutlineEyeInvisible } from 'react-icons/ai';
+import AuthAside from '../components/AuthAside';
 
 const Login = () => {
   const router = useRouter();
@@ -45,7 +46,7 @@ const Login = () => {
     
     try {
       const result = await login(formData);
-      toast.success('Login successful!');
+      toast.success('Signed in');
         // Check if user is an admin and redirect accordingly
       if (result.success && result.userData && result.userData.role === 'ROLE_ADMIN') {
         router.push('/admin');
@@ -71,14 +72,19 @@ const Login = () => {
 
   return (
     <div className="auth-container">
-      <div className="auth-form">
+      <div className="auth-form auth-split">
+        <AuthAside
+          title="Pick up where you left off"
+          text="Your cart, wishlist and order history are saved to your account."
+        />
+        <div className="auth-main">
         <div className="auth-header">
-          <h1>Sign In</h1>
-          <p>Welcome back! Please sign in to your account.</p>
+          <h1>Sign in</h1>
+          <p>Use the email you registered with</p>
         </div>        <form onSubmit={handleSubmit} className="auth-form-content">
-          <div className="form-row">
+          <div className="form-row form-row-stacked">
             <div className="form-group">
-              <label htmlFor="email">Email Address</label>
+              <label htmlFor="email">Email</label>
               <input
                 type="email"
                 id="email"
@@ -87,7 +93,7 @@ const Login = () => {
                 onChange={handleChange}
                 required
                 className="form-input"
-                placeholder="Enter your email"
+                placeholder="you@example.com"
               />
             </div>
 
@@ -102,12 +108,13 @@ const Login = () => {
                   onChange={handleChange}
                   required
                   className="form-input"
-                  placeholder="Enter your password"
+                  placeholder="Your password"
                 />
                 <button
                   type="button"
                   className="password-toggle"
                   onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
                   {showPassword ? <AiOutlineEyeInvisible /> : <AiOutlineEye />}
                 </button>
@@ -120,18 +127,19 @@ const Login = () => {
               disabled={isLoading}
               className="auth-button"
             >
-              {isLoading ? 'Signing In...' : 'Sign In'}
+              {isLoading ? 'Signing in…' : 'Sign in'}
             </button>
           </div>
         </form>
 
         <div className="auth-footer">
           <p>
-            Don't have an account?{' '}
+            New here?{' '}
             <Link href="/register">
-              <a className="auth-link">Sign up here</a>
+              <a className="auth-link">Create an account</a>
             </Link>
           </p>
+        </div>
         </div>
       </div>
     </div>

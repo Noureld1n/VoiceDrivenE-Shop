@@ -210,9 +210,7 @@ const ProductDetails = () => {
   useEffect(() => {
     const handleResize = () => {
       const width = window.innerWidth;
-      if (width <= 600) {
-        setItemsPerSlide(1);
-      } else if (width <= 800) {
+      if (width <= 800) {
         setItemsPerSlide(2);
       } else if (width <= 1200) {
         setItemsPerSlide(3);
@@ -331,7 +329,7 @@ const ProductDetails = () => {
               </button>
             )}
           </div>
-          <h4>Details: </h4>
+          <h4>Details</h4>
           <p>{description}</p>
             {/* Product Rating Section */}
           <div className="product-rating-section">

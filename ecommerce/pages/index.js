@@ -217,7 +217,7 @@ const Home = () => {
         <section className='page-section' id='shop-products'>
           <div className='products-heading'>
             <h2>{selectedCategoryName}</h2>
-            <p>Discover our amazing collection</p>
+            <p>Loading products</p>
           </div>
           <div className="loading-container">
             <div className="loading-spinner">Loading products...</div>
@@ -268,7 +268,7 @@ const Home = () => {
         <p>
           {selectedCategoryId
             ? `${displayProducts.length} products found in ${selectedCategoryName}`
-            : 'Showing 10 featured products from our collection'}
+            : '10 picks from across the store'}
         </p>
       </div>
       <div className='products-container'>
@@ -287,7 +287,7 @@ const Home = () => {
               className="back-to-all-btn"
               onClick={() => handleCategoryClick(null, 'All Products')}
             >
-              View All Products
+              Show all products
             </button>
           </div>
         )}
