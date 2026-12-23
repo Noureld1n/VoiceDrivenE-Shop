@@ -47,7 +47,7 @@
 }
 
 .btnPrimary {
-  background: #4a90e2;
+  background: var(--accent-fill);
   color: white;
   border: none;
   padding: 0.75rem 1.5rem;
@@ -58,7 +58,7 @@
 }
 
 .btnPrimary:hover {
-  background: #357abd;
+  background: var(--accent-fill-hover);
 }
 
 .btnSecondary {
@@ -69,7 +69,7 @@
   border-radius: var(--radius-sm);
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: var(--t-ui);
 }
 
 .btnSecondary:hover {
@@ -119,7 +119,7 @@
 }
 
 .addToCartBtn {
-  background: linear-gradient(135deg, #f02d34 0%, #d01e26 100%);
+  background: var(--accent-fill);
   color: white;
   border: none;
   padding: 0.5rem 1rem; /* Smaller padding */
@@ -132,7 +132,7 @@
 }
 
 .addToCartBtn:hover {
-  box-shadow: 0 4px 12px rgba(240, 45, 52, 0.3);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
 }
 
 .btnRemove {
@@ -143,7 +143,7 @@
   border-radius: var(--radius-sm);
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: var(--t-ui);
   flex: 1;
   font-size: 0.9rem; /* Smaller font */
 }

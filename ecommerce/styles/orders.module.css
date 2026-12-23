@@ -1,4 +1,4 @@
-/* Order history — uses the store tokens from globals.css (surface, border, radius, heading, brand red) */
+/* Order history — uses the store tokens from styles/global/ (surface, border, radius, heading, brand red) */
 
 .ordersContainer {
   max-width: 1000px;
@@ -17,7 +17,7 @@
   margin: 0;
   color: var(--heading);
   font-size: 1.75rem;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -0.01em;
 }
 
@@ -77,7 +77,7 @@
   margin: 0;
   color: var(--heading);
   font-size: 1.05rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .orderDate {
@@ -98,7 +98,7 @@
   background: color-mix(in srgb, var(--status, #6b7280) 14%, transparent);
   color: var(--status, #6b7280);
   font-size: 0.78rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.02em;
   text-transform: capitalize;
 }
@@ -154,7 +154,7 @@
 .orderItemDetails .itemPrice {
   margin-top: 2px;
   color: #f02d34;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .moreItems {
@@ -207,14 +207,14 @@
 .viewOrderBtn,
 .shopNowBtn {
   border: none;
-  background: linear-gradient(135deg, #f02d34 0%, #d01e26 100%);
+  background: var(--accent-fill);
   color: #fff;
-  box-shadow: 0 4px 12px rgba(240, 45, 52, 0.25);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
 }
 .viewOrderBtn:hover,
 .shopNowBtn:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(240, 45, 52, 0.35);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
 }
 
 .cancelOrderBtn {
