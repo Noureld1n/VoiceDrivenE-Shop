@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
+import { AiOutlineClockCircle, AiOutlineFileText, AiOutlineLike, AiOutlineStar } from 'react-icons/ai';
 import { useRouter } from 'next/router';
 import { useStateContext } from '../../context/StateContext';
 import axios from 'axios';
 import Cookies from 'js-cookie';
-import AdminNavbar from '../../components/AdminNavbar';
 
 const AdminReviews = () => {
   const { user, isAuthenticated } = useStateContext();
@@ -60,74 +60,30 @@ const AdminReviews = () => {
       setLoading(true);
       const { baseURL, headers } = getApiConfig();
 
-      // Fetch all reviews (we'll handle pagination on frontend for better filtering)
-      const response = await axios.get(`${baseURL}/reviews/all`, {
-        headers,
-        params: {
-          page: 0,
-          size: 1000, // Get all reviews for better filtering
-          sortBy,
-          sortDir
-        }
-      });
+      // shortcut: the backend has no "all reviews" endpoint, so read them per product (one request each); add GET /api/reviews if the catalogue grows large
+      const productsResponse = await axios.get(`${baseURL}/products`, { headers, params: { size: 1000 } });
+      const products = productsResponse.data.content || (Array.isArray(productsResponse.data) ? productsResponse.data : []);
 
-      let reviewsData = [];
-      if (response.data.content) {
-        reviewsData = response.data.content;
-        setPagination(prev => ({
-          ...prev,
-          totalElements: response.data.totalElements,
-          totalPages: response.data.totalPages
-        }));
-      } else if (Array.isArray(response.data)) {
-        reviewsData = response.data;
-      }
+      const perProduct = await Promise.all(products.map(product =>
+        axios.get(`${baseURL}/reviews/product/${product.productId}`, { headers, params: { page: 0, size: 100 } })
+          .then(res => res.data.content || res.data || [])
+          .catch(error => {
+            console.error(`Error fetching reviews for product ${product.productId}:`, error);
+            return [];
+          })
+      ));
 
-      setReviews(reviewsData);
+      const dir = sortDir === 'asc' ? 1 : -1;
+      const key = r => sortBy === 'reviewDate' ? new Date(r.reviewDate).getTime() : sortBy === 'rating' ? r.rating : String(r[sortBy] || '').toLowerCase();
+      const allReviews = perProduct.flat().sort((a, b) => (key(a) > key(b) ? 1 : key(a) < key(b) ? -1 : 0) * dir);
+
+      setReviews(allReviews);
     } catch (error) {
       console.error('Error fetching reviews:', error);
-      // If the all endpoint doesn't exist, try to get reviews from individual products
-      try {
-        await fetchReviewsFromProducts();
-      } catch (fallbackError) {
-        console.error('Error fetching reviews from products:', fallbackError);
-        setReviews([]);
-      }
+      setReviews([]);
     } finally {
       setLoading(false);
     }
-  };
-
-  const fetchReviewsFromProducts = async () => {
-    const { baseURL, headers } = getApiConfig();
-    
-    // First get all products
-    const productsResponse = await axios.get(`${baseURL}/products`, { headers });
-    let products = [];
-    
-    if (productsResponse.data.content) {
-      products = productsResponse.data.content;
-    } else if (Array.isArray(productsResponse.data)) {
-      products = productsResponse.data;
-    }
-
-    // Then get reviews for each product
-    const allReviews = [];
-    for (const product of products) {
-      try {
-        const reviewsResponse = await axios.get(`${baseURL}/reviews/product/${product.productId}`, {
-          headers,
-          params: { page: 0, size: 100 }
-        });
-        
-        const productReviews = reviewsResponse.data.content || reviewsResponse.data || [];
-        allReviews.push(...productReviews);
-      } catch (error) {
-        console.error(`Error fetching reviews for product ${product.productId}:`, error);
-      }
-    }
-
-    setReviews(allReviews);
   };
 
   const applyFilters = () => {
@@ -249,7 +205,6 @@ const AdminReviews = () => {
   if (loading) {
     return (
       <div className="admin-reviews">
-        <AdminNavbar />
         <div className="admin-content-wrapper">
           <div className="loading-container">
             <div className="loading-spinner"></div>
@@ -266,7 +221,6 @@ const AdminReviews = () => {
 
   return (
     <div className="admin-reviews">
-      <AdminNavbar />
       <div className="admin-content-wrapper">
         <div className="admin-header">
           <h1>Manage Reviews</h1>
@@ -276,28 +230,28 @@ const AdminReviews = () => {
         {/* Review Statistics */}
         <div className="admin-stats">
           <div className="stat-card">
-            <div className="stat-icon">📝</div>
+            <div className="stat-icon tone-blue"><AiOutlineFileText aria-hidden="true" /></div>
             <div className="stat-info">
               <h3>{stats.total}</h3>
               <p>Total Reviews</p>
             </div>
           </div>
           <div className="stat-card">
-            <div className="stat-icon">⭐</div>
+            <div className="stat-icon tone-amber"><AiOutlineStar aria-hidden="true" /></div>
             <div className="stat-info">
               <h3>{stats.avgRating}</h3>
               <p>Average Rating</p>
             </div>
           </div>
           <div className="stat-card">
-            <div className="stat-icon">👍</div>
+            <div className="stat-icon tone-green"><AiOutlineLike aria-hidden="true" /></div>
             <div className="stat-info">
               <h3>{stats.recommended}</h3>
               <p>Recommended</p>
             </div>
           </div>
           <div className="stat-card">
-            <div className="stat-icon">🆕</div>
+            <div className="stat-icon tone-red"><AiOutlineClockCircle aria-hidden="true" /></div>
             <div className="stat-info">
               <h3>{stats.recentCount}</h3>
               <p>This Week</p>
@@ -442,7 +396,7 @@ const AdminReviews = () => {
                     </td>
                     <td>
                       <span className={`recommendation-badge ${review.recommended ? 'recommended' : 'not-recommended'}`}>
-                        {review.recommended ? '👍 Yes' : '👎 No'}
+                        {review.recommended ? 'Yes' : 'No'}
                       </span>
                     </td>
                     <td>
@@ -504,7 +458,7 @@ const AdminReviews = () => {
                     </div>
                     <p><strong>Recommended:</strong> 
                       <span className={`recommendation-badge ${selectedReview.recommended ? 'recommended' : 'not-recommended'}`}>
-                        {selectedReview.recommended ? '👍 Yes' : '👎 No'}
+                        {selectedReview.recommended ? 'Yes' : 'No'}
                       </span>
                     </p>
                     <div className="review-text">

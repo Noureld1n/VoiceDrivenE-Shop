@@ -3,7 +3,6 @@ import { useRouter } from 'next/router';
 import { useStateContext } from '../../context/StateContext';
 import axios from 'axios';
 import Cookies from 'js-cookie';
-import AdminNavbar from '../../components/AdminNavbar';
 
 const AdminOrders = () => {
   const { user, isAuthenticated } = useStateContext();
@@ -65,54 +64,10 @@ const AdminOrders = () => {
         // Paginated response
         setOrders(response.data.content);
         setTotalPages(response.data.totalPages);
-        
-        // Debug log to check data structure
-        if (response.data.content.length > 0) {
-          const firstOrder = response.data.content[0];
-          console.log('First order structure:', JSON.stringify(firstOrder, null, 2));
-          console.log('Customer name field:', firstOrder.customerName);
-          console.log('Order status field details:', {
-            orderStatus: firstOrder.orderStatus,
-            status: firstOrder.status,
-            orderId: firstOrder.orderId,
-            id: firstOrder.id
-          });
-          console.log('Customer info paths:', {
-            directCustomerName: firstOrder.customerName,
-            customerUserPath: firstOrder.customer?.user?.firstName 
-              ? `${firstOrder.customer.user.firstName} ${firstOrder.customer.user.lastName}`
-              : null,
-            directUserPath: firstOrder.user?.firstName
-              ? `${firstOrder.user.firstName} ${firstOrder.user.lastName}`
-              : null
-          });
-        }
       } else {
         // Array response (for status filter)
         setOrders(response.data || []);
         setTotalPages(1);
-        
-        // Debug log to check data structure
-        if (response.data.length > 0) {
-          const firstOrder = response.data[0];
-          console.log('First order structure (non-paginated):', JSON.stringify(firstOrder, null, 2));
-          console.log('Customer name field:', firstOrder.customerName);
-          console.log('Order status field details:', {
-            orderStatus: firstOrder.orderStatus,
-            status: firstOrder.status,
-            orderId: firstOrder.orderId,
-            id: firstOrder.id
-          });
-          console.log('Customer info paths:', {
-            directCustomerName: firstOrder.customerName,
-            customerUserPath: firstOrder.customer?.user?.firstName 
-              ? `${firstOrder.customer.user.firstName} ${firstOrder.customer.user.lastName}`
-              : null,
-            directUserPath: firstOrder.user?.firstName
-              ? `${firstOrder.user.firstName} ${firstOrder.user.lastName}`
-              : null
-          });
-        }
       }
     } catch (error) {
       console.error('Error fetching orders:', error);
@@ -121,26 +76,18 @@ const AdminOrders = () => {
       setLoading(false);
     }  };  const handleStatusUpdate = async (orderId, newStatus) => {
     try {
-      console.log(`Updating order ${orderId} to status: ${newStatus}`);
       const { baseURL, headers } = getApiConfig();
-      
-      // Debug log the request
-      console.log('Request URL:', `${baseURL}/orders/${orderId}/status`);
         // The backend expects an OrderStatusUpdateRequest object with orderStatus field
       // Based on the Java backend code: OrderStatusUpdateRequest.java
       const payload = { 
         orderStatus: newStatus  // Send as-is (e.g., "Pending", "Processing", etc.)
       };
-      console.log('Request payload:', payload);
-      console.log('Request headers:', headers);
       
       const response = await axios.put(
         `${baseURL}/orders/${orderId}/status`, 
         payload,
         { headers }
       );
-      
-      console.log('Status update response:', response.data);
       await fetchOrders(); // Refresh orders
       alert('Order status updated successfully');
     } catch (error) {
@@ -205,7 +152,7 @@ const AdminOrders = () => {
     };
     return colors[normalizedStatus] || '#666';
   };
-  if (loading) {
+  if (loading && orders.length === 0) {
     return (
       <div className="loading-container">
         <div className="loading-spinner"></div>
@@ -220,7 +167,6 @@ const AdminOrders = () => {
 
   return (
     <div className="admin-orders">
-      <AdminNavbar />
       <div className="admin-content-wrapper">
         <div className="admin-header">
         <h1>Order Management</h1>
@@ -295,8 +241,10 @@ const AdminOrders = () => {
                     </div>
                   </div>
                 </td>
-                <td>{formatDate(order.creationDate || order.orderDate)}</td>                <td>{order.orderItems?.length || 0} items</td>
-                <td>${(order.totalPrice || order.totalAmount || 0).toFixed(2)}</td>                <td><span 
+                <td>{formatDate(order.creationDate || order.orderDate)}</td>
+                <td>{order.orderItems?.length || 0} items</td>
+                <td>${(order.totalPrice || order.totalAmount || 0).toFixed(2)}</td>
+                <td><span 
                     className="status-badge"
                     style={{ 
                       backgroundColor: getStatusColor(order.orderStatus || order.status),

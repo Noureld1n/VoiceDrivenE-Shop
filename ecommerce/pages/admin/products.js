@@ -3,7 +3,6 @@ import { useRouter } from 'next/router';
 import { useStateContext } from '../../context/StateContext';
 import axios from 'axios';
 import Cookies from 'js-cookie';
-import AdminNavbar from '../../components/AdminNavbar';
 
 const AdminProducts = () => {
   const { user, isAuthenticated } = useStateContext();
@@ -11,6 +10,8 @@ const AdminProducts = () => {
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [currentPage, setCurrentPage] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
   const [formData, setFormData] = useState({
@@ -35,7 +36,7 @@ const AdminProducts = () => {
 
     fetchProducts();
     fetchCategories();
-  }, [isAuthenticated, user, router]);
+  }, [isAuthenticated, user, router, currentPage]);
   // Setup API config
   const getApiConfig = () => {
     const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api';
@@ -48,8 +49,15 @@ const AdminProducts = () => {
     try {
       setLoading(true);
       const { baseURL, headers } = getApiConfig();
-      const response = await axios.get(`${baseURL}/products`, { headers });
-      setProducts(response.data.content || []);
+      const response = await axios.get(`${baseURL}/products`, { headers, params: { page: currentPage, size: 10 } });
+      const content = response.data.content || [];
+      // deleting the last product on the last page leaves it empty: step back one page
+      if (content.length === 0 && currentPage > 0) {
+        setCurrentPage(currentPage - 1);
+        return;
+      }
+      setProducts(content);
+      setTotalPages(response.data.totalPages || 0);
     } catch (error) {
       console.error('Error fetching products:', error);
     } finally {
@@ -132,7 +140,7 @@ const AdminProducts = () => {
       [name]: type === 'checkbox' ? checked : value
     }));
   };
-  if (loading) {
+  if (loading && products.length === 0) {
     return (
       <div className="loading-container">
         <div className="loading-spinner"></div>
@@ -147,7 +155,6 @@ const AdminProducts = () => {
 
   return (
     <div className="admin-products">
-      <AdminNavbar />
       <div className="admin-content-wrapper">
         <div className="admin-header">
         <h1>Product Management</h1>
@@ -303,11 +310,36 @@ const AdminProducts = () => {
                   >
                     Delete
                   </button>
-                </td>              </tr>
+                </td>
+              </tr>
             ))}
           </tbody>
         </table>
       </div>
+
+      {totalPages > 1 && (
+        <div className="pagination">
+          <button
+            onClick={() => setCurrentPage(prev => Math.max(0, prev - 1))}
+            disabled={currentPage === 0}
+            className="pagination-btn"
+          >
+            Previous
+          </button>
+
+          <div className="pagination-info">
+            Page {currentPage + 1} of {totalPages}
+          </div>
+
+          <button
+            onClick={() => setCurrentPage(prev => Math.min(totalPages - 1, prev + 1))}
+            disabled={currentPage >= totalPages - 1}
+            className="pagination-btn"
+          >
+            Next
+          </button>
+        </div>
+      )}
       </div>
     </div>
   );

@@ -3,7 +3,6 @@ import { useRouter } from 'next/router';
 import { useStateContext } from '../../context/StateContext';
 import axios from 'axios';
 import Cookies from 'js-cookie';
-import AdminNavbar from '../../components/AdminNavbar';
 
 const AdminUsers = () => {
   const { user, isAuthenticated } = useStateContext();
@@ -52,19 +51,6 @@ const AdminUsers = () => {
         }
       }
 
-      // Debug: Log first user data to console
-      if (response.data && response.data.length > 0) {
-        console.log('First user data:', JSON.stringify(response.data[0], null, 2));
-        console.log('Date field names:', {
-          registerDate: Boolean(response.data[0].registerDate),
-          registrationDate: Boolean(response.data[0].registrationDate),
-          createdAt: Boolean(response.data[0].createdAt)
-        });
-        
-        // Log unique role values to see their exact format
-        const uniqueRoles = [...new Set(response.data.map(u => u.role))];
-        console.log('Available role values:', uniqueRoles);
-      }
       
       setUsers(response.data || []);
     } catch (error) {
@@ -144,7 +130,6 @@ const AdminUsers = () => {
 
   return (
     <div className="admin-users">
-      <AdminNavbar />
       <div className="admin-content-wrapper">        <div className="admin-header">
           <h1>User Management</h1>
           <p>Manage all registered users and their roles</p>
