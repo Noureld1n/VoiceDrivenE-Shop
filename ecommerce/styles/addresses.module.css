@@ -43,7 +43,7 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.75rem 1.5rem;
-  background: #4a90e2;
+  background: var(--accent-fill);
   color: white;
   border: none;
   border-radius: var(--radius-sm);
@@ -53,7 +53,7 @@
 }
 
 .addAddressBtn:hover {
-  background: #357abd;
+  background: var(--accent-fill-hover);
 }
 
 .addressFormSection {
@@ -97,7 +97,7 @@
 }
 
 .formInput:focus {
-  border-color: #4a90e2;
+  border-color: var(--accent);
   outline: none;
 }
 
@@ -130,7 +130,7 @@
 
 .saveBtn {
   padding: 0.75rem 1.5rem;
-  background: #4a90e2;
+  background: var(--accent-fill);
   color: white;
   border: none;
   border-radius: var(--radius-sm);
@@ -139,7 +139,7 @@
 }
 
 .saveBtn:hover {
-  background: #357abd;
+  background: var(--accent-fill-hover);
 }
 
 .saveBtn:disabled {
@@ -169,7 +169,7 @@
 }
 
 .addressCard.default {
-  border: 2px solid #4a90e2;
+  border: 2px solid var(--accent);
 }
 
 .addressHeader {
@@ -187,7 +187,7 @@
 }
 
 .defaultBadge {
-  background: #4a90e2;
+  background: var(--accent-fill);
   color: white;
   padding: 0.25rem 0.5rem;
   border-radius: var(--radius-sm);
@@ -231,7 +231,7 @@
 
 .setDefaultBtn {
   background: #f0f8ff;
-  color: #4a90e2;
+  color: var(--accent-ink);
   padding: 0.5rem 1rem;
 }
 

@@ -1,7 +1,7 @@
 /* =====================================================================
    Admin area. This file is loaded on every page (_app.js), so every rule
    is scoped to .admin-layout (set by Layout.jsx on /admin pages only).
-   Colours come from the site theme tokens in globals.css, so the admin
+   Colours come from the site theme tokens in styles/global/, so the admin
    follows the light/dark toggle. Animations use opacity/transform only.
    ===================================================================== */
 

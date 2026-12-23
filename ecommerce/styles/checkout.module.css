@@ -1,4 +1,4 @@
-/* Checkout — uses the store tokens from globals.css (surface, border, radius, heading, brand red) */
+/* Checkout — uses the store tokens from styles/global/ (surface, border, radius, heading, brand red) */
 
 .checkout-container {
   max-width: 1100px;
@@ -16,7 +16,7 @@
   margin: 0;
   color: var(--heading);
   font-size: 1.75rem;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -0.01em;
 }
 
@@ -63,7 +63,7 @@
   margin: 0 0 16px;
   color: var(--heading);
   font-size: 1.15rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* ---------- addresses ---------- */
@@ -115,7 +115,7 @@
   background: var(--chip-bg);
   color: var(--text-muted);
   font-size: 0.7rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.05em;
 }
 
@@ -192,17 +192,17 @@
 .place-order-btn {
   border: none;
   border-radius: var(--radius-md);
-  background: linear-gradient(135deg, #f02d34 0%, #d01e26 100%);
+  background: var(--accent-fill);
   color: #fff;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(240, 45, 52, 0.25);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
   transition: transform 0.25s ease, box-shadow 0.25s ease, opacity 0.2s ease;
 }
 .save-address-btn:hover:not(:disabled),
 .place-order-btn:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(240, 45, 52, 0.35);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
 }
 .save-address-btn {
   align-self: flex-start;
@@ -259,7 +259,7 @@
 .order-item-details .order-item-price {
   margin-top: 2px;
   color: #f02d34;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .order-totals {
