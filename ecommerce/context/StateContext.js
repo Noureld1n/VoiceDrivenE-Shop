@@ -44,10 +44,11 @@ export const StateContext = ({ children }) => {
         setLoading(false);
     }, []);// Load cart when authentication state changes
     useEffect(() => {
-        if (isAuthenticated && !loading) {
+        // admins have no customer record, so the backend refuses their cart
+        if (isAuthenticated && !loading && user?.role !== 'ROLE_ADMIN') {
             loadCart();
         }
-    }, [isAuthenticated, loading]);// Authentication functions
+    }, [isAuthenticated, loading, user]);// Authentication functions
     const login = async (credentials) => {
         try {
             const response = await api.auth.login(credentials);
@@ -74,7 +75,6 @@ export const StateContext = ({ children }) => {
             };
             
             console.log('Extracted user data:', userData);
-            console.log('Access token:', accessToken);
             
             Cookies.set('authToken', accessToken);
             // Note: Backend doesn't provide refreshToken in current implementation
@@ -84,8 +84,8 @@ export const StateContext = ({ children }) => {
             setUser(userData);
             setIsAuthenticated(true);
             
-            // Load user's cart after login
-            await loadCart();
+            // Load user's cart after login (admins have none)
+            if (userData.role !== 'ROLE_ADMIN') await loadCart();
             
             toast.success('Login successful!');
             return { success: true, userData };

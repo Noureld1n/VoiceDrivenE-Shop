@@ -3,7 +3,6 @@ import { useRouter } from 'next/router';
 import { useStateContext } from '../../context/StateContext';
 import axios from 'axios';
 import Cookies from 'js-cookie';
-import AdminNavbar from '../../components/AdminNavbar';
 
 const AdminCategories = () => {
   const { user, isAuthenticated } = useStateContext();
@@ -43,10 +42,6 @@ const AdminCategories = () => {
       const { baseURL, headers } = getApiConfig();
       const response = await axios.get(`${baseURL}/categories`, { headers });
       
-      // Debug: Log the first category to see its structure
-      if (response.data && response.data.length > 0) {
-        console.log('First category data:', JSON.stringify(response.data[0], null, 2));
-      }
       
       setCategories(response.data || []);
     } catch (error) {
@@ -120,7 +115,6 @@ const AdminCategories = () => {
 
   return (
     <div className="admin-categories">
-      <AdminNavbar />
       <div className="admin-content-wrapper">
         <div className="admin-header">
         <h1>Category Management</h1>
@@ -176,9 +170,9 @@ const AdminCategories = () => {
       )}
 
       {/* Categories Grid */}
-      <div className="categories-grid">
+      <div className="admin-categories-grid">
         {categories.map((category) => (
-          <div key={category.categoryId} className="category-card">            <div className="category-info">
+          <div key={category.categoryId} className="admin-category-card">            <div className="category-info">
               <h3>{category.categoryName}</h3>
               <p className="category-stats">
                 {category.productCount || 0} products

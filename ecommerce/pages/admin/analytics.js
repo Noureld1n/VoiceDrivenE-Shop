@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
+import { AiOutlineBarChart, AiOutlineDollar, AiOutlineInbox } from 'react-icons/ai';
 import { useRouter } from 'next/router';
 import { useStateContext } from '../../context/StateContext';
 import axios from 'axios';
 import Cookies from 'js-cookie';
-import AdminNavbar from '../../components/AdminNavbar';
 
 const AdminAnalytics = () => {
   const { user, isAuthenticated } = useStateContext();
@@ -51,7 +51,8 @@ const AdminAnalytics = () => {
       const { baseURL, headers } = getApiConfig();
 
       // Fetch orders data
-      const ordersResponse = await axios.get(`${baseURL}/orders`, { headers });
+      // shortcut: loads up to 1000 orders in one page, move the totals to a backend endpoint if the shop grows past that
+      const ordersResponse = await axios.get(`${baseURL}/orders`, { headers, params: { size: 1000 } });
       let orders = [];
       
       if (ordersResponse.data.content) {
@@ -73,8 +74,8 @@ const AdminAnalytics = () => {
       // Filter orders by date range
       const filteredOrders = orders.filter(order => {
         const orderDate = new Date(order.creationDate);
-        const start = new Date(dateRange.startDate);
-        const end = new Date(dateRange.endDate);
+        const start = new Date(`${dateRange.startDate}T00:00:00`);
+        const end = new Date(`${dateRange.endDate}T23:59:59.999`); // include the whole end day
         return orderDate >= start && orderDate <= end;
       });
 
@@ -95,10 +96,8 @@ const AdminAnalytics = () => {
 
       // Revenue by month
       const revenueByMonth = filteredOrders.reduce((acc, order) => {
-        const month = new Date(order.creationDate).toLocaleDateString('en-US', { 
-          year: 'numeric', 
-          month: 'short' 
-        });
+        const d = new Date(order.creationDate);
+        const month = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
         acc[month] = (acc[month] || 0) + parseFloat(order.totalPrice || order.totalAmount || 0);
         return acc;
       }, {});
@@ -173,16 +172,17 @@ const AdminAnalytics = () => {
 
   const getStatusColor = (status) => {
     const colors = {
-      Pending: '#ffa500',
-      Processing: '#ff9800',
-      Shipped: '#9c27b0',
-      Delivered: '#4caf50',
-      Cancelled: '#f44336'
+      Pending: '#d97706',
+      Processing: '#3b82f6',
+      Shipped: '#8b5cf6',
+      Delivered: '#16a34a',
+      Cancelled: '#f02d34'
     };
     return colors[status] || '#666';
   };
 
-  if (loading) {
+  // full spinner only on the first load; date changes keep the charts on screen
+  if (loading && analytics.orderTrends.length === 0) {
     return (
       <div className="loading-container">
         <div className="loading-spinner"></div>
@@ -195,9 +195,24 @@ const AdminAnalytics = () => {
     return null;
   }
 
+  const formatShort = (n) => (n >= 1000 ? `$${(n / 1000).toFixed(1)}k` : `$${Math.round(n)}`);
+  const monthLabel = (key) => {
+    const [y, m] = key.split('-');
+    return new Date(y, m - 1, 1).toLocaleDateString('en-US', { month: 'short' });
+  };
+  const STATUS_ORDER = ['Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled'];
+  const monthEntries = Object.entries(analytics.revenueByMonth).sort(([a], [b]) => a.localeCompare(b));
+  const maxMonth = Math.max(0, ...monthEntries.map(([, v]) => v)) || 1;
+  const statusEntries = Object.entries(analytics.ordersByStatus)
+    .sort(([a], [b]) => (STATUS_ORDER.indexOf(a) + 1 || 99) - (STATUS_ORDER.indexOf(b) + 1 || 99));
+  const maxTrend = Math.max(0, ...analytics.orderTrends.map(t => t.orders)) || 1;
+  const weekOrders = analytics.orderTrends.reduce((sum, t) => sum + t.orders, 0);
+  const weekRevenue = analytics.orderTrends.reduce((sum, t) => sum + t.revenue, 0);
+  const topMax = analytics.topProducts[0]?.totalRevenue || 1;
+  const pct = (count) => (analytics.totalOrders ? (count / analytics.totalOrders) * 100 : 0);
+
   return (
     <div className="admin-analytics">
-      <AdminNavbar />
       <div className="admin-content-wrapper">
         <div className="admin-header">
           <h1>Analytics Dashboard</h1>
@@ -227,21 +242,21 @@ const AdminAnalytics = () => {
         {/* Key Metrics */}
         <div className="analytics-overview">
           <div className="metric-card">
-            <div className="metric-icon">💰</div>
+            <div className="metric-icon tone-amber"><AiOutlineDollar aria-hidden="true" /></div>
             <div className="metric-info">
               <h3>{formatCurrency(analytics.totalRevenue)}</h3>
               <p>Total Revenue</p>
             </div>
           </div>
           <div className="metric-card">
-            <div className="metric-icon">📦</div>
+            <div className="metric-icon tone-blue"><AiOutlineInbox aria-hidden="true" /></div>
             <div className="metric-info">
               <h3>{analytics.totalOrders}</h3>
               <p>Total Orders</p>
             </div>
           </div>
           <div className="metric-card">
-            <div className="metric-icon">📊</div>
+            <div className="metric-icon tone-green"><AiOutlineBarChart aria-hidden="true" /></div>
             <div className="metric-info">
               <h3>{formatCurrency(analytics.averageOrderValue)}</h3>
               <p>Average Order Value</p>
@@ -251,106 +266,101 @@ const AdminAnalytics = () => {
 
         {/* Charts Section */}
         <div className="analytics-charts">
-          {/* Orders by Status */}
-          <div className="chart-card">
-            <h3>Orders by Status</h3>
-            <div className="status-chart">
-              {Object.entries(analytics.ordersByStatus).map(([status, count]) => (
-                <div key={status} className="status-bar">
-                  <div className="status-info">
-                    <span className="status-name">{status}</span>
-                    <span className="status-count">{count}</span>
+          <section className="chart-card chart-revenue">
+            <header className="chart-head">
+              <h3>Revenue by Month</h3>
+              <span className="chart-meta">{formatCurrency(analytics.totalRevenue)} total</span>
+            </header>
+            {monthEntries.length ? (
+              <div className="col-chart">
+                {monthEntries.map(([key, revenue]) => (
+                  <div key={key} className="col" title={`${monthLabel(key)} ${key.slice(0, 4)}: ${formatCurrency(revenue)}`}>
+                    <span className="col-value">{formatShort(revenue)}</span>
+                    <div className="col-track">
+                      <div className="col-fill" style={{ height: `${(revenue / maxMonth) * 100}%` }}></div>
+                    </div>
+                    <span className="col-label">{monthLabel(key)}</span>
                   </div>
-                  <div className="status-progress">
-                    <div 
-                      className="status-fill"
-                      style={{ 
-                        width: `${(count / analytics.totalOrders) * 100}%`,
-                        backgroundColor: getStatusColor(status)
-                      }}
-                    ></div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+                ))}
+              </div>
+            ) : (
+              <p className="chart-empty">No orders in this date range</p>
+            )}
+          </section>
 
-          {/* Revenue by Month */}
-          <div className="chart-card">
-            <h3>Revenue by Month</h3>
-            <div className="revenue-chart">
-              {Object.entries(analytics.revenueByMonth).map(([month, revenue]) => (
-                <div key={month} className="revenue-bar">
-                  <div className="month-info">
-                    <span className="month-name">{month}</span>
-                    <span className="month-revenue">{formatCurrency(revenue)}</span>
-                  </div>
-                  <div className="revenue-progress">
-                    <div 
-                      className="revenue-fill"
-                      style={{ 
-                        width: `${(revenue / Math.max(...Object.values(analytics.revenueByMonth))) * 100}%`
-                      }}
-                    ></div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Order Trends */}
-          <div className="chart-card">
-            <h3>Order Trends (Last 7 Days)</h3>
-            <div className="trends-chart">
-              {analytics.orderTrends.map((trend, index) => (
-                <div key={index} className="trend-day">
-                  <div className="trend-bar">
-                    <div 
-                      className="trend-fill"
-                      style={{ 
-                        height: `${(trend.orders / Math.max(...analytics.orderTrends.map(t => t.orders)) || 1) * 100}%`
-                      }}
-                    ></div>
-                  </div>
-                  <div className="trend-info">
-                    <span className="trend-date">{trend.date}</span>
-                    <span className="trend-orders">{trend.orders} orders</span>
-                    <span className="trend-revenue">{formatCurrency(trend.revenue)}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Top Products */}
-          <div className="chart-card">
-            <h3>Top Products by Revenue</h3>
-            <div className="products-table">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Product</th>
-                    <th>Quantity Sold</th>
-                    <th>Revenue</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {analytics.topProducts.map((product, index) => (
-                    <tr key={product.productId}>
-                      <td>
-                        <div className="product-info">
-                          <span className="product-rank">#{index + 1}</span>
-                          <span className="product-name">{product.productName}</span>
-                        </div>
-                      </td>
-                      <td>{product.totalQuantity}</td>
-                      <td>{formatCurrency(product.totalRevenue)}</td>
-                    </tr>
+          <section className="chart-card chart-status">
+            <header className="chart-head">
+              <h3>Orders by Status</h3>
+              <span className="chart-meta">{analytics.totalOrders} orders</span>
+            </header>
+            {statusEntries.length ? (
+              <>
+                <div className="status-stack" aria-hidden="true">
+                  {statusEntries.map(([status, count]) => (
+                    <span key={status} style={{ width: `${pct(count)}%`, backgroundColor: getStatusColor(status) }}></span>
                   ))}
-                </tbody>
-              </table>
+                </div>
+                <ul className="status-list">
+                  {statusEntries.map(([status, count]) => (
+                    <li key={status}>
+                      <span className="status-dot" style={{ backgroundColor: getStatusColor(status) }}></span>
+                      <span className="status-name">{status}</span>
+                      <span className="status-count">{count}</span>
+                      <span className="status-pct">{Math.round(pct(count))}%</span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : (
+              <p className="chart-empty">No orders in this date range</p>
+            )}
+          </section>
+
+          <section className="chart-card chart-top">
+            <header className="chart-head">
+              <h3>Top Products by Revenue</h3>
+              <span className="chart-meta">Top {analytics.topProducts.length}</span>
+            </header>
+            {analytics.topProducts.length ? (
+              <ol className="top-list" style={{ '--rows': Math.ceil(analytics.topProducts.length / 2) }}>
+                {analytics.topProducts.map((product, index) => (
+                  <li key={product.productId}>
+                    <span className="product-rank">{index + 1}</span>
+                    <div className="top-main">
+                      <div className="top-row">
+                        <span className="top-name" title={product.productName}>{product.productName}</span>
+                        <span className="top-revenue">{formatCurrency(product.totalRevenue)}</span>
+                      </div>
+                      <div className="top-bar">
+                        <span style={{ width: `${(product.totalRevenue / topMax) * 100}%` }}></span>
+                      </div>
+                      <span className="top-sold">{product.totalQuantity} sold</span>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="chart-empty">No products sold in this date range</p>
+            )}
+          </section>
+
+          <section className="chart-card chart-trends">
+            <header className="chart-head">
+              <h3>Order Trends (Last 7 Days)</h3>
+              <span className="chart-meta">{weekOrders} orders · {formatShort(weekRevenue)}</span>
+            </header>
+            <div className="col-chart">
+              {analytics.orderTrends.map((trend, index) => (
+                <div key={index} className="col" title={`${trend.date}: ${trend.orders} orders, ${formatCurrency(trend.revenue)}`}>
+                  <span className="col-value">{trend.orders}</span>
+                  <div className="col-track">
+                    <div className="col-fill" style={{ height: `${(trend.orders / maxTrend) * 100}%` }}></div>
+                  </div>
+                  <span className="col-label">{trend.date}</span>
+                </div>
+              ))}
             </div>
-          </div>
+          </section>
         </div>
       </div>
     </div>

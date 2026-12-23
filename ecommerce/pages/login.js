@@ -128,8 +128,8 @@ const Login = () => {
         <div className="auth-footer">
           <p>
             Don't have an account?{' '}
-            <Link href="/register" className="auth-link">
-              Sign up here
+            <Link href="/register">
+              <a className="auth-link">Sign up here</a>
             </Link>
           </p>
         </div>

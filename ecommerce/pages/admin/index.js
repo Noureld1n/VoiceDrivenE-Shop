@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
+import { AiOutlineAppstore, AiOutlineBarChart, AiOutlineDollar, AiOutlineFileText, AiOutlineShopping, AiOutlineStar, AiOutlineTeam } from 'react-icons/ai';
 import { useRouter } from 'next/router';
 import { useStateContext } from '../../context/StateContext';
 import axios from 'axios';
 import Cookies from 'js-cookie';
-import AdminNavbar from '../../components/AdminNavbar';
 
 const AdminDashboard = () => {
   const { user, isAuthenticated } = useStateContext();
@@ -42,7 +42,6 @@ const AdminDashboard = () => {
       try {
         // Get products data - we know it returns a paginated response with totalElements
         productsResponse = await axios.get(`${API_BASE_URL}/products`, { headers });
-        console.log('Products API response:', productsResponse.data);
       } catch (error) {
         console.error('Error fetching products:', error);
         productsResponse = { data: { content: [], totalElements: 0 } };
@@ -50,14 +49,13 @@ const AdminDashboard = () => {
       
       try {
         // Get orders data
-        ordersResponse = await axios.get(`${API_BASE_URL}/orders/admin/all`, { headers });
-        console.log('Orders API response:', ordersResponse.data);
+        // shortcut: loads up to 1000 orders in one page, move the totals to a backend endpoint if the shop grows past that
+        ordersResponse = await axios.get(`${API_BASE_URL}/orders`, { headers, params: { size: 1000 } });
       } catch (error) {
         console.error('Error fetching orders from admin/all, trying alternative endpoint:', error);
         // Fallback to standard orders endpoint
         try {
           ordersResponse = await axios.get(`${API_BASE_URL}/orders`, { headers });
-          console.log('Orders API fallback response:', ordersResponse.data);
         } catch (secondError) {
           console.error('Error fetching orders from fallback endpoint:', secondError);
           ordersResponse = { data: [] };
@@ -65,41 +63,28 @@ const AdminDashboard = () => {
       }
       
       try {
-        // Get users data
-        usersResponse = await axios.get(`${API_BASE_URL}/users/admin/all`, { headers });
-        console.log('Users API response:', usersResponse.data);
+        usersResponse = await axios.get(`${API_BASE_URL}/users`, { headers });
       } catch (error) {
-        console.error('Error fetching users from admin/all, trying alternative endpoint:', error);
-        // Fallback to standard users endpoint
-        try {
-          usersResponse = await axios.get(`${API_BASE_URL}/users`, { headers });
-          console.log('Users API fallback response:', usersResponse.data);
-        } catch (secondError) {
-          console.error('Error fetching users from fallback endpoint:', secondError);
-          usersResponse = { data: [] };
-        }
+        console.error('Error fetching users:', error);
+        usersResponse = { data: [] };
       }
         // Calculate product count from paginated response
       const totalProducts = productsResponse.data?.totalElements || 0;
-      console.log('Total products calculated:', totalProducts);
       
       // Calculate order count
       let orders = Array.isArray(ordersResponse.data) ? ordersResponse.data : 
                  (ordersResponse.data?.content ? ordersResponse.data.content : []);
       const totalOrders = orders.length;
-      console.log('Total orders calculated:', totalOrders);
       
       // Calculate user count
       let users = Array.isArray(usersResponse.data) ? usersResponse.data : 
                (usersResponse.data?.content ? usersResponse.data.content : []);
       const totalUsers = users.length;
-      console.log('Total users calculated:', totalUsers);
         // Calculate total revenue
       const totalRevenue = orders.reduce((sum, order) => {
         const amount = order.totalPrice || order.totalAmount || order.total || 0;
         return sum + (parseFloat(amount) || 0);
       }, 0);
-      console.log('Total revenue calculated:', totalRevenue);
       
       setStats({
         totalProducts,
@@ -108,12 +93,6 @@ const AdminDashboard = () => {
         totalRevenue
       });
       
-      console.log('Final dashboard stats:', {
-        totalProducts,
-        totalOrders,
-        totalUsers,
-        totalRevenue
-      });
     } catch (error) {
       console.error('Error fetching dashboard stats:', error);
     } finally {
@@ -134,7 +113,6 @@ const AdminDashboard = () => {
 
   return (
     <div className="admin-dashboard">
-      <AdminNavbar />
       <div className="admin-content-wrapper">
         <div className="admin-header">
           <h1>Admin Dashboard</h1>
@@ -143,7 +121,7 @@ const AdminDashboard = () => {
 
       <div className="stats-grid">
         <div className="stat-card">
-          <div className="stat-icon">📦</div>
+          <div className="stat-icon tone-red"><AiOutlineShopping aria-hidden="true" /></div>
           <div className="stat-content">
             <h3>{stats.totalProducts}</h3>
             <p>Total Products</p>
@@ -151,7 +129,7 @@ const AdminDashboard = () => {
         </div>
         
         <div className="stat-card">
-          <div className="stat-icon">🛒</div>
+          <div className="stat-icon tone-blue"><AiOutlineFileText aria-hidden="true" /></div>
           <div className="stat-content">
             <h3>{stats.totalOrders}</h3>
             <p>Total Orders</p>
@@ -159,14 +137,14 @@ const AdminDashboard = () => {
         </div>
         
         <div className="stat-card">
-          <div className="stat-icon">👥</div>
+          <div className="stat-icon tone-green"><AiOutlineTeam aria-hidden="true" /></div>
           <div className="stat-content">
             <h3>{stats.totalUsers}</h3>
             <p>Total Users</p>
           </div>
         </div>
           <div className="stat-card">
-          <div className="stat-icon">💰</div>
+          <div className="stat-icon tone-amber"><AiOutlineDollar aria-hidden="true" /></div>
           <div className="stat-content">
             <h3>${typeof stats.totalRevenue === 'number' ? stats.totalRevenue.toFixed(2) : '0.00'}</h3>
             <p>Total Revenue</p>
@@ -180,7 +158,7 @@ const AdminDashboard = () => {
             className="admin-action-btn"
             onClick={() => router.push('/admin/products')}
           >
-            <div className="action-icon">📦</div>
+            <div className="action-icon"><AiOutlineShopping aria-hidden="true" /></div>
             <span>Manage Products</span>
           </button>
           
@@ -188,7 +166,7 @@ const AdminDashboard = () => {
             className="admin-action-btn"
             onClick={() => router.push('/admin/orders')}
           >
-            <div className="action-icon">🛒</div>
+            <div className="action-icon"><AiOutlineFileText aria-hidden="true" /></div>
             <span>Manage Orders</span>
           </button>
           
@@ -196,7 +174,7 @@ const AdminDashboard = () => {
             className="admin-action-btn"
             onClick={() => router.push('/admin/users')}
           >
-            <div className="action-icon">👥</div>
+            <div className="action-icon"><AiOutlineTeam aria-hidden="true" /></div>
             <span>Manage Users</span>
           </button>
           
@@ -204,7 +182,7 @@ const AdminDashboard = () => {
             className="admin-action-btn"
             onClick={() => router.push('/admin/categories')}
           >
-            <div className="action-icon">📂</div>
+            <div className="action-icon"><AiOutlineAppstore aria-hidden="true" /></div>
             <span>Manage Categories</span>
           </button>
           
@@ -212,7 +190,7 @@ const AdminDashboard = () => {
             className="admin-action-btn"
             onClick={() => router.push('/admin/reviews')}
           >
-            <div className="action-icon">⭐</div>
+            <div className="action-icon"><AiOutlineStar aria-hidden="true" /></div>
             <span>Manage Reviews</span>
           </button>
           
@@ -220,7 +198,7 @@ const AdminDashboard = () => {
             className="admin-action-btn"
             onClick={() => router.push('/admin/analytics')}
           >
-            <div className="action-icon">📊</div>
+            <div className="action-icon"><AiOutlineBarChart aria-hidden="true" /></div>
             <span>Analytics</span>          </button>
         </div>
       </div>

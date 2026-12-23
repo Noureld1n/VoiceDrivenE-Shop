@@ -215,8 +215,8 @@ const Register = () => {
         <div className="auth-footer">
           <p>
             Already have an account?{' '}
-            <Link href="/login" className="auth-link">
-              Sign in here
+            <Link href="/login">
+              <a className="auth-link">Sign in here</a>
             </Link>
           </p>
         </div>

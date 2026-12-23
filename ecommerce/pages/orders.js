@@ -63,17 +63,17 @@ const Orders = () => {
   const getStatusColor = (status) => {
     switch (status?.toLowerCase()) {
       case 'pending':
-        return '#f39c12';
+        return '#d97706';
       case 'processing':
-        return '#3498db';
+        return '#3b82f6';
       case 'shipped':
-        return '#9b59b6';
+        return '#8b5cf6';
       case 'delivered':
-        return '#27ae60';
+        return '#16a34a';
       case 'cancelled':
-        return '#e74c3c';
+        return '#f02d34';
       default:
-        return '#95a5a6';
+        return '#6b7280';
     }
   };
   const formatDate = (dateString) => {
@@ -137,8 +137,8 @@ const Orders = () => {
           <div className={styles.noOrders}>
             <h2>No orders found</h2>
             <p>You haven't placed any orders yet.</p>
-            <Link href="/" className={styles.shopNowBtn}>
-              Start Shopping
+            <Link href="/">
+              <a className={styles.shopNowBtn}>Start Shopping</a>
             </Link>
           </div>
         ) : (
@@ -154,7 +154,7 @@ const Orders = () => {
                   <div className={styles.orderStatus}>
                     <span 
                       className={styles.statusBadge}
-                      style={{ backgroundColor: getStatusColor(order.orderStatus) }}
+                      style={{ '--status': getStatusColor(order.orderStatus) }}
                     >
                       {order.orderStatus}
                     </span>
