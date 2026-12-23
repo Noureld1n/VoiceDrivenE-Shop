@@ -475,3 +475,27 @@
   border-color: #f02d34;
   color: #f02d34;
 }
+
+/* phones: thinner padding, compact header, shortcut cards as one row of tiles */
+@media (max-width: 640px) {
+  .profileContainer { margin: 12px 0 32px; padding: 14px; }
+  .profileHeader { flex-direction: row; gap: 12px; margin-bottom: 16px; padding-bottom: 14px; text-align: left; }
+  .profileIcon { width: 52px; height: 52px; margin: 0; }
+  .profileIcon svg { width: 36px; height: 36px; }
+  .profileHeader h1 { margin: 0; font-size: 1.3rem; }
+  .profileSection { margin-bottom: 14px; padding: 14px; }
+  .sectionHeader { flex-wrap: wrap; gap: 8px; margin-bottom: 12px; padding-bottom: 10px; }
+  .sectionHeader h2 { margin: 0; font-size: 1.05rem; }
+  .editBtn, .saveBtn, .cancelBtn { padding: 6px 12px; font-size: 0.8rem; white-space: nowrap; }
+  .formRow { gap: 10px; margin-bottom: 10px; }
+  .formGroup { margin-bottom: 10px; }
+  .formLabel,
+  .formGroup label { display: block; margin-bottom: 4px; font-size: 0.82rem; }
+  .formInput { padding: 9px 12px; font-size: 0.9rem; }
+  .profileNavigation { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+  .navItem { flex-direction: column; justify-content: center; gap: 6px; padding: 12px 6px; text-align: center; }
+  .navIcon { width: 38px; height: 38px; margin: 0; font-size: 1.1rem; }
+  .navContent { flex: none; }
+  .navContent h3 { margin: 0; font-size: 0.82rem; }
+  .navContent p { display: none; }
+}

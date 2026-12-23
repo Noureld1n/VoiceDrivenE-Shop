@@ -1,349 +1,308 @@
+/* Order details — uses the store tokens from globals.css (surface, border, radius, heading, brand red) */
+
 .orderDetailContainer {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 20px;
-  font-family: 'Inter', sans-serif;
+  max-width: 1000px;
+  margin: 32px auto 64px;
+  padding: 0 24px;
 }
 
 .orderDetailHeader {
   display: flex;
   align-items: center;
-  margin-bottom: 30px;
-  gap: 20px;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.orderDetailHeader h1 {
+  margin: 0;
+  color: var(--heading);
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
 }
 
 .backButton {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  background: none;
+  gap: 6px;
+  padding: 8px 14px;
   border: 1px solid var(--border);
-  padding: 10px 15px;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  transition: all 0.3s ease;
-  color: var(--text);
-  font-size: 14px;
-}
-
-.backButton:hover {
-  background-color: var(--surface-2);
-  border-color: #ccc;
-}
-
-.orderDetailHeader h1 {
-  margin: 0;
-  color: var(--text);
-  font-size: 28px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--heading);
+  font-size: 0.9rem;
   font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+.backButton:hover {
+  border-color: #f02d34;
+  color: #f02d34;
+  transform: translateX(-2px);
 }
 
+/* summary + address side by side, items and actions full width */
 .orderDetailContent {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   gap: 20px;
 }
 
-/* Order Summary Card */
-.orderSummaryCard {
-  background: var(--surface);
-  border-radius: var(--radius-md);
-  padding: 24px;
-  box-shadow: var(--shadow-sm);
+.orderSummaryCard,
+.addressCard,
+.orderItemsCard {
+  padding: 22px;
   border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+.orderItemsCard,
+.orderActions { grid-column: 1 / -1; }
+
+.addressCard h3,
+.orderItemsCard h3 {
+  margin: 0 0 14px;
+  color: var(--heading);
+  font-size: 1.05rem;
+  font-weight: 700;
 }
 
 .orderSummaryHeader {
   display: flex;
-  justify-content: space-between;
   align-items: flex-start;
-  margin-bottom: 20px;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
 }
-
 .orderInfo h2 {
-  margin: 0 0 8px 0;
-  color: var(--text);
-  font-size: 24px;
-  font-weight: 600;
-}
-
-.orderDate {
   margin: 0;
+  color: var(--heading);
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+.orderDate {
+  margin: 2px 0 0;
   color: var(--text-muted);
-  font-size: 14px;
+  font-size: 0.85rem;
 }
 
+/* colour comes from the page: style={{ '--status': ... }} */
 .statusBadge {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 16px;
-  border-radius: var(--radius-lg);
-  color: white;
-  font-weight: 500;
-  font-size: 14px;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--status, #6b7280) 14%, transparent);
+  color: var(--status, #6b7280);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+.statusBadge::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
 }
 
 .orderDetails {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
-
 .detailRow {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--border);
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
 }
-
-.detailRow:last-child {
-  border-bottom: none;
+.detailRow strong {
+  color: #f02d34;
+  font-size: 1.15rem;
 }
-
 .paymentStatus {
-  padding: 4px 12px;
-  border-radius: var(--radius-md);
-  background-color: #e8f5e8;
-  color: #2d5016;
-  font-size: 12px;
-  font-weight: 500;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--chip-bg);
+  color: var(--heading);
+  font-size: 0.78rem;
+  font-weight: 700;
 }
-
 .trackingNumber {
-  font-family: 'Courier New', monospace;
-  background-color: var(--surface-2);
-  padding: 4px 8px;
-  border-radius: var(--radius-sm);
-  font-size: 12px;
-}
-
-/* Address Card */
-.addressCard {
-  background: var(--surface);
-  border-radius: var(--radius-md);
-  padding: 24px;
-  box-shadow: var(--shadow-sm);
-  border: 1px solid var(--border);
-}
-
-.addressCard h3 {
-  margin: 0 0 16px 0;
-  color: var(--text);
-  font-size: 18px;
-  font-weight: 600;
+  color: var(--heading);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
 }
 
 .addressDetails p {
-  margin: 4px 0;
-  color: var(--text-muted);
-  line-height: 1.5;
-}
-
-.addressType {
-  font-size: 12px;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  font-weight: 500;
-}
-
-/* Order Items Card */
-.orderItemsCard {
-  background: var(--surface);
-  border-radius: var(--radius-md);
-  padding: 24px;
-  box-shadow: var(--shadow-sm);
-  border: 1px solid var(--border);
-}
-
-.orderItemsCard h3 {
-  margin: 0 0 20px 0;
+  margin: 0;
   color: var(--text);
-  font-size: 18px;
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+.addressDetails p:first-child {
+  color: var(--heading);
   font-weight: 600;
+}
+.addressDetails .addressType {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--chip-bg);
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
 }
 
 .orderItemsList {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 10px;
 }
-
 .orderItem {
   display: flex;
-  gap: 16px;
-  padding: 16px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background-color: var(--surface-2);
+  align-items: center;
+  gap: 14px;
+  padding: 10px;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
 }
-
 .orderItemImage {
-  width: 80px;
-  height: 80px;
-  object-fit: cover;
+  flex-shrink: 0;
+  width: 72px;
+  height: 72px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
+  background: #ebebeb;
+  object-fit: cover;
 }
-
 .orderItemDetails {
   flex: 1;
+  min-width: 0;
 }
-
 .orderItemDetails h4 {
-  margin: 0 0 8px 0;
-  color: var(--text);
-  font-size: 16px;
-  font-weight: 500;
+  margin: 0 0 2px;
+  color: var(--heading);
+  font-size: 0.98rem;
+  font-weight: 600;
 }
-
 .itemDescription {
-  margin: 0 0 12px 0;
-  color: var(--text-muted);
-  font-size: 14px;
-  line-height: 1.4;
   display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+  margin: 0 0 6px;
   overflow: hidden;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
 }
-
+.itemDescription:empty { display: none; }
 .itemInfo {
   display: flex;
-  gap: 16px;
-  font-size: 14px;
-}
-
-.itemInfo span {
+  flex-wrap: wrap;
+  gap: 6px 16px;
   color: var(--text-muted);
+  font-size: 0.82rem;
 }
-
 .itemInfo span:last-child {
-  font-weight: 600;
-  color: var(--text);
+  color: #f02d34;
+  font-weight: 700;
 }
 
-/* Order Actions */
 .orderActions {
   display: flex;
-  gap: 16px;
-  justify-content: center;
-  margin-top: 30px;
-  padding: 20px;
-  background-color: var(--surface-2);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border);
+  justify-content: flex-end;
+  gap: 10px;
 }
 
-.cancelButton {
-  background-color: #dc3545;
-  color: white;
-  border: none;
-  padding: 12px 24px;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  font-size: 14px;
-  font-weight: 500;
-  transition: all 0.3s ease;
-  box-shadow: 0 2px 4px rgba(220, 53, 69, 0.2);
-}
-
-.cancelButton:hover {
-  background-color: #c82333;
-  transform: translateY(-1px);
-  box-shadow: 0 4px 8px rgba(220, 53, 69, 0.3);
-}
-
+/* Cancel = outline red; the "View All Orders" button gets .primaryButton */
+.cancelButton,
+.primaryButton,
 .backToOrdersBtn {
-  background-color: #3498db;
-  color: white;
-  border: none;
-  padding: 12px 24px;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  font-size: 14px;
-  font-weight: 500;
-  transition: background-color 0.3s ease;
-  text-decoration: none;
-  display: inline-block;
-}
-
-.backToOrdersBtn:hover {
-  background-color: #2980b9;
-}
-
-/* Loading and Error States */
-.loading {
-  display: flex;
-  justify-content: center;
+  display: inline-flex;
   align-items: center;
-  height: 300px;
-  font-size: 18px;
-  color: var(--text-muted);
-}
-
-.error {
-  text-align: center;
-  padding: 40px;
-  background: var(--surface);
+  justify-content: center;
+  gap: 6px;
+  padding: 11px 22px;
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sm);
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+}
+.cancelButton {
+  border: 2px solid #f02d34;
+  background: transparent;
+  color: #f02d34;
+}
+.cancelButton:hover:not(:disabled) {
+  background: rgba(240, 45, 52, 0.1);
+  transform: translateY(-2px);
+}
+.cancelButton:disabled { opacity: 0.6; cursor: not-allowed; }
+.primaryButton,
+.backToOrdersBtn {
+  border: none;
+  background: linear-gradient(135deg, #f02d34 0%, #d01e26 100%);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(240, 45, 52, 0.25);
+}
+.primaryButton:hover,
+.backToOrdersBtn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(240, 45, 52, 0.35);
 }
 
-.error h2 {
-  color: #dc3545;
-  margin-bottom: 16px;
-}
-
-.error p {
+.loading {
+  padding: 64px 0;
   color: var(--text-muted);
-  margin-bottom: 24px;
+  text-align: center;
+}
+.error {
+  padding: 56px 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  text-align: center;
+}
+.error h2 { margin: 0 0 6px; color: var(--heading); }
+.error p { margin: 0 0 20px; color: var(--text-muted); }
+
+@media (max-width: 760px) {
+  .orderDetailContent { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* Responsive Design */
-@media (max-width: 768px) {
-  .orderDetailContainer {
-    padding: 16px;
-  }
-
-  .orderDetailHeader {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 16px;
-  }
-
-  .orderDetailHeader h1 {
-    font-size: 24px;
-  }
-
-  .orderSummaryHeader {
-    flex-direction: column;
-    gap: 16px;
-  }
-
-  .orderItem {
-    flex-direction: column;
-    text-align: center;
-  }
-
-  .orderItemImage {
-    align-self: center;
-  }
-
-  .itemInfo {
-    flex-direction: column;
-    gap: 8px;
-    text-align: left;
-  }
-
-  .orderActions {
-    flex-direction: column;
-  }
-
-  .detailRow {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 4px;
-  }
+@media (max-width: 640px) {
+  .orderDetailContainer { margin: 16px auto 40px; padding: 0 12px; }
+  .orderDetailHeader { gap: 10px; margin-bottom: 14px; }
+  .orderDetailHeader h1 { font-size: 1.3rem; }
+  .backButton { padding: 6px 10px; font-size: 0.82rem; }
+  .orderDetailContent { gap: 12px; }
+  .orderSummaryCard,
+  .addressCard,
+  .orderItemsCard { padding: 14px; }
+  .orderSummaryHeader { margin-bottom: 12px; padding-bottom: 12px; }
+  .orderInfo h2 { font-size: 1.05rem; }
+  .orderDate { font-size: 0.75rem; }
+  .statusBadge { padding: 4px 10px; font-size: 0.7rem; }
+  .detailRow { font-size: 0.85rem; }
+  .detailRow strong { font-size: 1rem; }
+  .addressCard h3,
+  .orderItemsCard h3 { margin-bottom: 10px; font-size: 0.95rem; }
+  .addressDetails p { font-size: 0.85rem; }
+  .orderItem { gap: 10px; padding: 8px; }
+  .orderItemImage { width: 52px; height: 52px; }
+  .orderItemDetails h4 { font-size: 0.88rem; }
+  .itemInfo { gap: 2px 12px; font-size: 0.75rem; }
+  .orderActions > * { flex: 1; padding: 10px 12px; font-size: 0.85rem; }
 }

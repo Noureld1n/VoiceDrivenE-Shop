@@ -221,7 +221,7 @@
 }
 
 .deleteAddressBtn {
-  background: #fff0f0;
+  background: rgba(240, 45, 52, 0.1);
   color: #dc3545;
 }
 

@@ -119,7 +119,7 @@
 }
 
 .addToCartBtn {
-  background: #4a90e2;
+  background: linear-gradient(135deg, #f02d34 0%, #d01e26 100%);
   color: white;
   border: none;
   padding: 0.5rem 1rem; /* Smaller padding */
@@ -132,11 +132,11 @@
 }
 
 .addToCartBtn:hover {
-  background: #357abd;
+  box-shadow: 0 4px 12px rgba(240, 45, 52, 0.3);
 }
 
 .btnRemove {
-  background: #fff0f0;
+  background: rgba(240, 45, 52, 0.1);
   color: #dc3545;
   border: 1px solid #ffcdd2;
   padding: 0.5rem 1rem; /* Smaller padding */
@@ -163,4 +163,36 @@
 .loadingSpinner {
   color: var(--text-muted);
   font-size: 1.1rem;
+}
+
+/* phones: two compact cards per row */
+@media (max-width: 640px) {
+  .wishlistPage { padding: 16px 12px 32px; }
+  .wishlistHeader { margin-bottom: 14px; }
+  .wishlistHeader h1 { font-size: 1.35rem; }
+  .wishlistHeader p { font-size: 0.85rem; }
+  .wishlistActions { margin-bottom: 14px; }
+  .wishlistActions button { padding: 8px 14px; font-size: 0.82rem; }
+  .wishlistGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .productWrapper { padding: 0; border-bottom: 0; }
+  .productWrapper :global(.product-card) { width: 100%; min-height: 0; border-radius: 0; box-shadow: none; }
+  .productWrapper :global(.product-image-container),
+  .productWrapper :global(.product-image) { height: 130px; min-height: 0; max-height: none; }
+  .productWrapper :global(.product-description) { display: none; }
+  .productWrapper :global(.product-category) { margin: 8px 8px 0; padding: 2px 8px; font-size: 0.68rem; }
+  .productWrapper :global(.product-name) {
+    padding: 0.4rem 0.6rem 0.1rem;
+    font-size: 0.85rem;
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+  .productWrapper :global(.product-price) { padding: 0 0.6rem 0.4rem; font-size: 0.95rem; }
+  .productWrapper :global(.product-number-badge) { transform: scale(0.85); transform-origin: top left; }
+  .productWrapper :global(.wishlist-btn) { transform: scale(0.85); transform-origin: top right; }
+  .wishlistItemActions { flex-direction: column; gap: 6px; padding: 8px; }
+  .addToCartBtn,
+  .btnRemove { padding: 7px 8px; font-size: 0.8rem; }
+  .emptyWishlist { padding: 40px 16px; }
 }
