@@ -1,0 +1,635 @@
+/* Categories button in search bar */
+.categories-btn {
+  padding: 10px 20px;
+  background: transparent;
+  border: none;
+  border-left: 1px solid var(--border);
+  color: var(--heading);
+  cursor: pointer;
+  transition: var(--t-ui);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.categories-btn:hover {
+  color: #f02d34;
+  background: rgba(240, 45, 52, 0.08);
+}
+
+.categories-icon {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 20px;
+  color: var(--heading);
+  margin-left: 8px;
+  margin-right: 20px;
+  cursor: pointer;
+  transition: var(--t-ui);
+  padding: 8px 16px;
+  border-radius: 25px;
+  background: var(--surface);
+  border: 2px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+.categories-text {
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.categories-icon:hover {
+  color: #f02d34;
+  transform: translateY(-2px);
+  background: var(--surface);
+  border-color: #f02d34;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
+}
+
+/* Add pulse animation on hover */
+.categories-icon:hover svg {
+  animation: pulse 1s infinite;
+}
+
+@keyframes pulse {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
+/* ===== Home: highlights strip, voice how-to, richer product cards ===== */
+.home-highlights {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+  max-width: 1400px;
+  margin: 30px auto 0;
+  padding: 0 20px;
+}
+.home-highlight {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  padding: 22px 20px;
+  box-shadow: var(--shadow-lg);
+  transition: var(--t-ui);
+}
+.home-highlight:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 15px 50px rgba(0, 0, 0, 0.15);
+}
+.home-highlight-icon {
+  flex-shrink: 0;
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-lg);
+  background: var(--accent-fill);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
+  color: white;
+  font-size: 1.6rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.home-highlight h4 {
+  color: var(--heading);
+  font-size: 1.05rem;
+  margin-bottom: 4px;
+}
+.home-highlight p {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.voice-howto {
+  margin: 60px 0 20px;
+  padding: 50px 20px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.voice-steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 30px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+.voice-step {
+  position: relative;
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  padding: 40px 30px 30px;
+  box-shadow: var(--shadow-lg);
+  text-align: center;
+  transition: var(--t-ui);
+}
+.voice-step:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 15px 50px rgba(0, 0, 0, 0.15);
+}
+.voice-step-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 16px;
+  border-radius: 50%;
+  background: #324d67;
+  color: white;
+  font-size: 1.3rem;
+  font-weight: 600;
+}
+.voice-step h3 {
+  color: var(--heading);
+  font-size: 1.25rem;
+  margin-bottom: 10px;
+}
+.voice-step p {
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+.voice-commands {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  margin-top: 40px;
+}
+.voice-commands p {
+  color: var(--heading);
+  font-weight: 600;
+  margin-right: 6px;
+}
+
+.product-category {
+  align-self: flex-start;
+  margin: 0.9rem 1rem 0;
+  padding: 3px 10px;
+  border-radius: var(--radius-md);
+  background: rgba(240, 45, 52, 0.1);
+  color: #f02d34;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0.04em;
+}
+.product-category + .product-name {
+  padding-top: 0.4rem;
+}
+.product-description {
+  margin: 0 1rem 0.5rem; /* margin, not padding: padding would show part of the clamped 3rd line */
+  color: #666;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+@media (max-width: 1024px) {
+  .home-highlights { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 768px) {
+  .voice-steps { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px) {
+  .home-highlights { grid-template-columns: 1fr; }
+}
+
+/* =====================================================================
+   Design system: one set of surfaces, corners and shadows for every page.
+   Colors stay the store's own: navy #324d67, red #f02d34.
+   ===================================================================== */
+:root {
+  --navy: #324d67;
+  --red: #f02d34;
+  --page-bg: #f3f5f8;
+  --surface: #ffffff;
+  --border: #e5e9f0;
+  --text-muted: #6b7280;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --shadow-sm: 0 1px 3px rgba(16, 24, 40, 0.06), 0 1px 2px rgba(16, 24, 40, 0.04);
+  --shadow-md: 0 4px 16px rgba(16, 24, 40, 0.08);
+  --shadow-lg: 0 12px 32px rgba(16, 24, 40, 0.12);
+}
+
+/* Page: grey backdrop, content on white panels */
+body {
+  background: var(--page-bg);
+}
+.layout {
+  padding: 0;
+}
+.main-container {
+  padding: 24px 24px 48px;
+}
+.search-page {
+  background: transparent;
+}
+
+/* Header: full-width white bar with a clear bottom edge */
+.navbar-container,
+.navbar-container:hover,
+.navbar-container.at-top {
+  border-bottom: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Home sections: each one a white panel with the same spacing and heading */
+.categories-section,
+.page-section,
+.voice-howto {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 48px 32px;
+  margin: 28px 0 0;
+}
+.categories-header {
+  margin-bottom: 40px;
+}
+.categories-container {
+  margin: 0 auto;
+  padding: 0;
+}
+.products-heading {
+  margin: 0 0 8px;
+}
+.products-heading h2 {
+  font-size: 2.5rem;
+  font-weight: 600;
+  color: var(--heading);
+  margin-bottom: 25px;
+  position: relative;
+}
+.products-heading h2::after {
+  content: '';
+  position: absolute;
+  bottom: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 80px;
+  height: 4px;
+  background: var(--accent);
+  border-radius: 2px;
+}
+.products-heading p {
+  font-size: 1.1rem;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+.products-container {
+  padding: 1.5rem 0 0;
+  min-height: 0;
+}
+.hero-slideshow-container {
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-md);
+}
+
+/* Cards: same corner, border and resting shadow everywhere; hover effects unchanged */
+.product-card,
+.category-card,
+.home-highlight,
+.voice-step {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+.category-card {
+  border-width: 2px;
+}
+.home-highlights {
+  padding: 0;
+  margin-top: 24px;
+}
+.voice-howto {
+  margin-bottom: 0;
+}
+
+/* Footer: full-width navy band */
+.main-footer {
+  background: var(--navy);
+  color: rgba(255, 255, 255, 0.8);
+  margin-top: 0;
+  padding-top: 3rem;
+}
+.footer-description,
+.footer-links a,
+.contact-item,
+.contact-item svg,
+.social-icons a,
+.footer-bottom-content,
+.footer-bottom-links a {
+  color: rgba(255, 255, 255, 0.75);
+}
+.footer-section h4 {
+  color: #ffffff;
+}
+.footer-links a:hover,
+.footer-bottom-links a:hover,
+.social-icons a:hover {
+  color: var(--red);
+}
+.accessibility-note {
+  background: rgba(255, 255, 255, 0.08);
+  border-left-color: var(--red);
+  color: rgba(255, 255, 255, 0.8);
+}
+.footer-bottom {
+  background: rgba(0, 0, 0, 0.15);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.footer-logo-icon {
+  background: #ffffff;
+  border-radius: 50%;
+  padding: 4px;
+}
+
+/* Two-column category grid: let an odd last card span the full row instead of leaving a gap */
+@media (max-width: 1024px) and (min-width: 769px) {
+  .category-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+
+@media (max-width: 768px) {
+  .main-container { padding: 16px 12px 32px; }
+  .categories-section, .page-section, .voice-howto { padding: 32px 16px; }
+}
+
+/* =====================================================================
+   Header (3 rows), split hero, page background
+   ===================================================================== */
+
+/* Page background: soft grey with faint brand-colored light at the top */
+body {
+  padding-top: 0; /* header is sticky now and takes its own space, nothing hides under it */
+}
+
+/* Let the navbar be sticky against the whole page, not just its <header> wrapper */
+.layout > header {
+  display: contents;
+}
+.navbar-container,
+.navbar-container:hover,
+.navbar-container.at-top {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  display: block;
+  padding: 0;
+  margin: 0;
+  gap: 0;
+  min-height: 0;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.navbar-hidden {
+  opacity: 1;
+}
+.nav-inner {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+}
+
+/* Row 2: brand, search, actions */
+.nav-main .nav-inner {
+  height: 78px;
+  gap: 32px;
+}
+.nav-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.nav-brand-name {
+  font-size: 1.6rem;
+  font-weight: 600;
+  color: var(--heading);
+  letter-spacing: -0.02em;
+}
+.nav-brand-name span {
+  color: var(--red);
+}
+.navbar-search {
+  flex: 1;
+  max-width: none;
+  margin: 0;
+}
+.navbar-actions {
+  gap: 14px;
+  flex-shrink: 0;
+}
+.nav-account,
+.user-menu-trigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--heading);
+}
+.nav-account > svg,
+.user-menu-trigger > svg:first-child {
+  font-size: 1.6rem;
+}
+.user-menu-trigger {
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+}
+.nav-action-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+  text-align: left;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+.nav-action-text small {
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+.nav-account-link:hover {
+  color: var(--red);
+}
+.nav-icon-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  font-size: 1.45rem;
+  color: var(--heading);
+  transition: var(--t-ui);
+}
+.nav-icon-link:hover {
+  color: var(--red);
+  background: rgba(240, 45, 52, 0.08);
+  transform: translateY(-2px);
+}
+
+/* Row 3: category navigation */
+.nav-categories {
+  border-top: 1px solid var(--border);
+}
+.nav-categories .nav-inner {
+  height: 50px;
+  gap: 6px;
+}
+.nav-categories-all {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: 12px;
+  padding: 8px 18px;
+  border-radius: 50px;
+  background: var(--accent-fill);
+  color: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
+  transition: var(--t-ui);
+}
+.nav-categories-all:hover {
+  background: var(--accent-fill-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
+}
+.nav-category-link {
+  border: none;
+  background: transparent;
+  padding: 8px 14px;
+  border-radius: 50px;
+  color: var(--heading);
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--t-ui);
+}
+.nav-category-link:hover {
+  background: rgba(50, 77, 103, 0.08);
+  color: var(--red);
+}
+.nav-voice-status {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+.nav-voice-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #4CAF50;
+  box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.6);
+  animation: nav-voice-pulse 2s infinite;
+}
+@keyframes nav-voice-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.6); }
+  70% { box-shadow: 0 0 0 8px rgba(76, 175, 80, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(76, 175, 80, 0); }
+}
+
+/* Hero: navy text panel + the full square photo */
+.hero-slideshow-container {
+  height: clamp(400px, 40vw, 580px);
+  min-height: 0;
+  margin-top: 0;
+  background: var(--navy);
+}
+.slide {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); /* text 40%, photo 60% */
+  grid-template-rows: minmax(0, 1fr); /* photo and text stay inside the banner's height */
+  overflow: hidden;
+  align-items: stretch;
+  background: linear-gradient(135deg, #324d67 0%, #1f3346 100%);
+}
+.slide-content {
+  align-self: center;
+  text-align: left;
+  max-width: none;
+  padding: 28px 32px 52px 108px; /* left: clears the 30-90px arrow; bottom: room for the dots */
+}
+.slide-subtitle,
+.slide-title,
+.slide-description {
+  text-shadow: none;
+}
+.slide-title {
+  font-size: clamp(1.8rem, 2.7vw, 2.8rem);
+  line-height: 1.15;
+  padding-bottom: 0.12em; /* gradient-clipped text cuts off descenders (g, y, p) without room below */
+}
+.slide-button {
+  white-space: nowrap;
+}
+.slide-description {
+  font-size: 1rem;
+  color: rgba(255, 255, 255, 0.85);
+  margin-left: 0;
+}
+.slide-media {
+  height: 100%;
+  width: 100%;
+  background-size: cover;
+  background-position: center;
+}
+.dots-container {
+  left: 108px;
+  transform: none;
+}
+
+@media (max-width: 1024px) {
+  .nav-voice-status { display: none; }
+  .nav-main .nav-inner { gap: 18px; }
+  .nav-action-text small { display: none; }
+}
+@media (max-width: 900px) {
+  .hero-slideshow-container { height: 640px; }
+  .slide { grid-template-columns: 1fr; grid-template-rows: 1fr 300px; }
+  .slide-media { aspect-ratio: auto; width: 100%; }
+  .slide-content { padding: 32px 24px 48px; }
+  /* tablet: photo is the bottom 300px; arrows centred on it, dots at the bottom edge */
+  .nav-arrow { top: calc(100% - 150px); }
+  .dots-container { left: 50%; bottom: 16px; transform: translateX(-50%); }
+}
+@media (max-width: 768px) {
+  /* phones: brand + icons on the first row, full-width search below */
+  .nav-main .nav-inner { height: auto; flex-wrap: wrap; padding: 10px 12px; gap: 10px; }
+  .nav-action-text { display: none; }
+  /* keep the VoiShop name: slightly smaller name and icon buttons so the row fits */
+  .nav-brand-name { font-size: 1.1rem; }
+  .navbar-actions { gap: 2px; }
+  .navbar-actions .nav-icon-link { width: 38px; height: 38px; }
+  .navbar-actions .cart-icon { padding: 8px; }
+  .navbar-actions .user-menu-trigger { padding: 6px 8px; }
+  .navbar-search { order: 3; flex: 1 1 100%; }
+  .navbar-actions { order: 2; width: auto; margin-left: auto; gap: 4px; justify-content: flex-end; }
+  .reviews-container { padding: 20px 16px; }
+  .nav-categories .nav-inner { overflow-x: auto; padding: 0 12px; }
+  .nav-categories-all { margin-right: 4px; white-space: nowrap; }
+  .nav-category-link { white-space: nowrap; }
+}
+

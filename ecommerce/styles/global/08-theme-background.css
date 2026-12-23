@@ -1,0 +1,310 @@
+/* =====================================================================
+   Theme: light (default) and dark. Every neutral color above is a variable.
+   ===================================================================== */
+:root {
+  color-scheme: light;
+  --page-bg: #eef1f6;
+  --surface: #ffffff;
+  --surface-2: #f8f9fa;
+  --surface-3: #eceff3;
+  --border: #e3e8ef;
+  --text: #1f2937;
+  --text-muted: #6b7280;
+  --heading: #324d67;
+  --footer-bg: #324d67;
+  --chip-bg: rgba(50, 77, 103, 0.07);
+  --bg-dot: rgba(50, 77, 103, 0.13);
+  --bg-glow-red: rgba(240, 45, 52, 0.16);
+  --bg-glow-navy: rgba(50, 77, 103, 0.26);
+  --bg-glow-soft: rgba(240, 45, 52, 0.10);
+}
+[data-theme='dark'] {
+  color-scheme: dark;
+  --page-bg: #0d1520;
+  --surface: #162131;
+  --surface-2: #1b2839;
+  --surface-3: #233246;
+  --border: #283850;
+  --text: #e5eaf1;
+  --text-muted: #9aa7b8;
+  --heading: #f0f4f9;
+  --footer-bg: #0a111a;
+  --chip-bg: rgba(255, 255, 255, 0.07);
+  --bg-dot: rgba(255, 255, 255, 0.05);
+  --bg-glow-red: rgba(240, 45, 52, 0.20);
+  --bg-glow-navy: rgba(70, 105, 140, 0.45);
+  --bg-glow-soft: rgba(110, 140, 175, 0.16);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.55);
+}
+
+/* Background: dotted texture over soft brand-colored light */
+body {
+  color: var(--text);
+  background: var(--page-bg);
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* Background: fixed layers behind the page (fixed layers don't repaint on scroll) */
+body::before,
+body::after {
+  content: '';
+  position: fixed;
+  z-index: -1;
+  pointer-events: none;
+}
+/* Soft colour glows */
+body::before {
+  inset: -25%;
+  background:
+    radial-gradient(32% 30% at 22% 24%, var(--bg-glow-red), transparent 70%),
+    radial-gradient(38% 34% at 80% 28%, var(--bg-glow-navy), transparent 70%),
+    radial-gradient(30% 28% at 58% 78%, var(--bg-glow-soft), transparent 70%);
+}
+/* Dot grid */
+body::after {
+  inset: 0;
+  background: radial-gradient(circle at 1px 1px, var(--bg-dot) 1px, transparent 0) 0 0 / 22px 22px;
+}
+/* Echoes: rings spread out and fade like sound, from the mic button and from the top left.
+   Only transform and opacity animate, so the GPU does the work and the page isn't repainted. */
+.bg-echoes {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.bg-echo-source {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+.bg-echo-mic { right: 70px; bottom: 70px; } /* centre of the floating mic button */
+.bg-echo-far { left: 14%; top: 30%; }
+.bg-echo-source span {
+  position: absolute;
+  left: -40vmax;
+  top: -40vmax;
+  width: 80vmax;
+  height: 80vmax;
+  border-radius: 50%;
+  border: 3px solid var(--echo-color);
+  opacity: 0;
+  transform: scale(0.04);
+  animation: bg-echo 10s cubic-bezier(0.2, 0.6, 0.35, 1) infinite;
+  will-change: transform, opacity;
+}
+.bg-echo-far span {
+  border-color: var(--echo-color-far);
+  animation-duration: 13s;
+}
+/* staggered; negative delays so rings are already travelling on page load */
+.bg-echo-mic span:nth-child(2) { animation-delay: -2.5s; }
+.bg-echo-mic span:nth-child(3) { animation-delay: -5s; }
+.bg-echo-mic span:nth-child(4) { animation-delay: -7.5s; }
+.bg-echo-far span:nth-child(1) { animation-delay: -1s; }
+.bg-echo-far span:nth-child(2) { animation-delay: -5.33s; }
+.bg-echo-far span:nth-child(3) { animation-delay: -9.66s; }
+@keyframes bg-echo {
+  0%   { transform: scale(0.04); opacity: 0; }
+  8%   { opacity: 1; }
+  100% { transform: scale(1); opacity: 0; }
+}
+:root {
+  --echo-color: rgba(240, 45, 52, 0.45);
+  --echo-color-far: rgba(50, 77, 103, 0.40);
+}
+[data-theme='dark'] {
+  --echo-color: rgba(240, 45, 52, 0.50);
+  --echo-color-far: rgba(130, 160, 195, 0.38);
+}
+@media (prefers-reduced-motion: reduce) {
+  .bg-echoes { display: none; }
+}
+.main-footer {
+  background: var(--footer-bg);
+}
+.category-voice-hint {
+  background: var(--chip-bg);
+}
+.nav-category-link:hover {
+  background: var(--chip-bg);
+}
+.nav-theme-toggle {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 1.2rem;
+}
+.nav-categories-all {
+  border: none;
+  cursor: pointer;
+}
+input, textarea, select {
+  color: var(--text);
+}
+
+/* Anchored home sections land below the sticky header */
+#shop-categories,
+#shop-products,
+#voice-guide {
+  scroll-margin-top: 150px;
+}
+
+/* Cart drawer above the sticky header (header is z-index 1000) */
+.cart-wrapper {
+  z-index: 2000;
+  height: 100vh;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.3s ease, visibility 0s linear 0.3s;
+}
+.cart-wrapper.is-open {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 0.3s ease;
+}
+.cart-wrapper .cart-container {
+  transform: translateX(100%);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.cart-wrapper.is-open .cart-container { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .cart-wrapper, .cart-wrapper .cart-container { transition: none; }
+}
+/* The logo artwork is dark: give it a light disc in dark mode, like the footer */
+
+/* ---------- Navbar: current category ---------- */
+.nav-category-link.is-current {
+  background: var(--chip-bg);
+  color: #f02d34;
+  box-shadow: inset 0 -2px 0 #f02d34;
+}
+
+/* ---------- CSS headphone logo ---------- */
+.voice-logo {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 44px;
+  flex-shrink: 0;
+}
+.voice-logo-set {
+  position: relative;
+  width: 30px;
+  height: 28px;
+  animation: voice-logo-buzz 2.4s ease-in-out infinite;
+}
+.voice-logo-band {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  top: 2px;
+  height: 22px;
+  border: 3.5px solid var(--heading);
+  border-bottom: 0;
+  border-radius: 14px 14px 0 0;
+}
+.voice-logo-cup {
+  position: absolute;
+  bottom: 0;
+  width: 9px;
+  height: 14px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #ff5a5f, #f02d34);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
+}
+.voice-logo-cup-left { left: 0; }
+.voice-logo-cup-right { right: 0; }
+/* tiny equalizer between the cups */
+.voice-logo-bars {
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 10px;
+  transform: translateX(-50%);
+}
+.voice-logo-bars i {
+  width: 2px;
+  height: 100%;
+  border-radius: 1px;
+  background: var(--heading);
+  transform-origin: bottom;
+  animation: voice-logo-eq 0.9s ease-in-out infinite;
+}
+.voice-logo-bars i:nth-child(2) { animation-delay: 0.15s; }
+.voice-logo-bars i:nth-child(3) { animation-delay: 0.3s; }
+/* sound waves: arcs that grow outward and fade */
+.voice-logo-wave {
+  position: absolute;
+  top: 50%;
+  width: 10px;
+  height: 18px;
+  margin-top: -6px;
+  border: 2px solid #f02d34;
+  border-radius: 50%;
+  opacity: 0;
+  animation: voice-logo-wave 2.4s ease-out infinite;
+}
+.voice-logo-wave-left {
+  left: 2px;
+  border-right-color: transparent;
+  border-top-color: transparent;
+  border-bottom-color: transparent;
+  --wave-x: -5px;
+}
+.voice-logo-wave-right {
+  right: 2px;
+  border-left-color: transparent;
+  border-top-color: transparent;
+  border-bottom-color: transparent;
+  --wave-x: 5px;
+}
+.voice-logo-wave-late { animation-delay: 0.5s; }
+.nav-brand:hover .voice-logo-set { animation-duration: 0.8s; }
+
+@keyframes voice-logo-buzz {
+  0%, 55%, 100% { transform: translate(0, 0) rotate(0); }
+  60% { transform: translate(-1px, 0) rotate(-3deg); }
+  65% { transform: translate(1px, 0) rotate(3deg); }
+  70% { transform: translate(-1px, 0) rotate(-2deg); }
+  75% { transform: translate(1px, 0) rotate(2deg); }
+  80% { transform: translate(0, 0) rotate(0); }
+}
+@keyframes voice-logo-eq {
+  0%, 100% { transform: scaleY(0.3); }
+  50% { transform: scaleY(1); }
+}
+@keyframes voice-logo-wave {
+  0%, 50% { opacity: 0; transform: translateX(0) scale(0.6); }
+  62% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(var(--wave-x)) scale(1.25); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .voice-logo-set, .voice-logo-bars i, .voice-logo-wave { animation: none; }
+  .voice-logo-wave { opacity: 0.6; }
+}
+
+/* Text boxes with no background of their own follow the theme (the browser default is grey in dark mode) */
+input, textarea, select {
+  background-color: var(--surface);
+  color: var(--text);
+}
+
+/* Home section panels are slightly see-through so the background echoes show behind them.
+   Cards inside stay solid, so text contrast is unchanged. No backdrop-filter: that would repaint every frame. */
+:root { --surface-glass: rgba(255, 255, 255, 0.74); }
+[data-theme='dark'] { --surface-glass: rgba(22, 33, 49, 0.74); }
+.categories-section,
+.page-section,
+.voice-howto {
+  background: var(--surface-glass);
+}
+

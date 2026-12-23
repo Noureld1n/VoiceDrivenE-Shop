@@ -1,0 +1,121 @@
+/* =====================================================================
+   Phone layout (<= 640px): compact grids instead of one big card per row.
+   Kept last in the file so it wins over the older responsive rules above.
+   ===================================================================== */
+@media (max-width: 640px) {
+  /* hero: photo on top, text below; arrows sit on the photo, dots at the bottom */
+  .hero-slideshow-container { height: 470px; }
+  .slide { grid-template-rows: 236px minmax(0, 1fr); }
+  .slide-media { order: -1; }
+  /* text centred in the space left under the photo; bottom padding keeps it clear of the dots */
+  .slide-content { display: flex; flex-direction: column; justify-content: center; padding: 12px 18px 32px; align-self: stretch; }
+  .slide-subtitle { font-size: 0.72rem; margin-bottom: 6px; }
+  .slide-title { font-size: 1.45rem; margin-bottom: 8px; }
+  .slide-description {
+    font-size: 0.88rem;
+    margin-bottom: 14px;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .slide-button { padding: 10px 22px; font-size: 0.85rem; }
+  .nav-arrow { top: 118px; width: 36px; height: 36px; }
+  .nav-arrow-left { left: 10px; }
+  .nav-arrow-right { right: 10px; }
+  .dots-container { top: auto; bottom: 14px; left: 50%; transform: translateX(-50%); }
+
+  /* section shells */
+  .categories-section,
+  .page-section,
+  .voice-howto { padding: 20px 14px; }
+  .categories-header h2,
+  .products-heading h2 { font-size: 1.35rem; }
+  .categories-header p,
+  .products-heading p { font-size: 0.88rem; }
+
+  /* highlights: 2 x 2 */
+  .home-highlights { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .home-highlight { flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px; }
+  .home-highlight-icon { width: 38px; height: 38px; font-size: 1.1rem; }
+  .home-highlight h4 { font-size: 0.88rem; margin: 0 0 2px; }
+  .home-highlight p { font-size: 0.75rem; line-height: 1.35; margin: 0; }
+
+  /* categories: three compact tiles in one row */
+  .categories-container { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .category-card { padding: 14px 6px; gap: 8px; align-items: center; text-align: center; }
+  .category-icon { width: 44px; height: 44px; font-size: 1.3rem; }
+  .category-name { font-size: 0.85rem; margin: 0; }
+  .category-card .category-description,
+  .category-card .category-voice-hint,
+  .category-card .category-arrow { display: none; }
+
+  /* products: two columns */
+  .products-container { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding-top: 14px; }
+  .products-container > div { width: auto; min-width: 0; }
+  .products-container .product-card { width: 100%; min-height: 0; }
+  .products-container .product-card .product-image-container,
+  .products-container .product-card .product-image { height: 150px; min-height: 0; }
+  .products-container .product-card .product-category { margin: 8px 8px 0; padding: 2px 8px; }
+  .product-card .product-description { display: none; }
+  .product-card .product-category { font-size: 0.68rem; }
+  .product-card .product-name {
+    padding: 0.4rem 0.6rem 0.1rem;
+    font-size: 0.85rem;
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+  .product-card .product-price { font-size: 0.95rem; padding: 0 0.6rem 0.6rem; }
+  .product-number-badge { transform: scale(0.85); transform-origin: top left; }
+  .wishlist-btn { transform: scale(0.85); transform-origin: top right; }
+
+  /* voice steps: compact rows, number on the left */
+  .voice-steps { gap: 10px; }
+  .voice-step {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    column-gap: 12px;
+    padding: 14px;
+    text-align: left;
+  }
+  .voice-step-number { grid-row: span 2; width: 40px; height: 40px; margin: 0; position: static; }
+  .voice-step h3 { font-size: 0.95rem; margin: 0; align-self: end; }
+  .voice-step p { font-size: 0.82rem; margin: 2px 0 0; }
+}
+
+/* tablets: categories side by side instead of a tall stack */
+@media (min-width: 641px) and (max-width: 900px) {
+  .categories-container { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* phone footer: brand + contact full width, the two link lists side by side */
+@media (max-width: 640px) {
+  .main-footer .footer-content { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 16px; padding: 0 16px; }
+  .main-footer .footer-section:first-child,
+  .main-footer .footer-section:last-child { grid-column: 1 / -1; }
+  .main-footer .footer-section h4 { font-size: 1rem; margin-bottom: 10px; }
+  .main-footer .footer-links { gap: 8px; }
+  .main-footer .footer-links a { font-size: 0.88rem; }
+  .main-footer .social-icons { justify-content: flex-start; }
+  .main-footer .accessibility-note { padding: 12px; font-size: 0.82rem; }
+  .main-footer .footer-bottom-content { padding: 0 16px; gap: 10px; }
+  .main-footer .footer-bottom-links { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 6px 16px; }
+  .main-footer .footer-bottom p { font-size: 0.8rem; }
+}
+
+/* phone category bar: icon-only browse button and smaller chips */
+@media (max-width: 640px) {
+  .nav-categories .nav-inner { gap: 4px; padding: 0 12px; }
+  .nav-categories .nav-categories-all { flex-shrink: 0; width: 34px; height: 34px; padding: 0; justify-content: center; border-radius: 50%; }
+  .nav-categories .nav-categories-all svg { width: 16px; height: 16px; }
+  .nav-categories-label { display: none; }
+  .nav-categories .nav-category-link { flex-shrink: 0; margin: 0; padding: 5px 9px; font-size: 0.76rem; }
+  .nav-categories .nav-categories-all { margin: 0 2px 0 0; }
+}
+
+/* very narrow phones: not enough room for the name next to the icons */
+@media (max-width: 349px) {
+  .nav-brand-name { display: none; }
+}
