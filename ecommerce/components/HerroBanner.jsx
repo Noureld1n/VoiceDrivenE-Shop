@@ -9,46 +9,46 @@ const HerroBanner = () => {
     {
       id: 1,
       image: '/home-assets/1000064772.jpg',
-      title: 'Voice-Powered Shopping',
-      subtitle: 'Hands-Free Experience',
-      description: 'Shop effortlessly with voice commands. Perfect for multitasking or when your hands are busy.',
-      buttonText: 'Try Voice Shopping',
+      title: 'Shop the whole store by voice',
+      subtitle: 'Hands-free',
+      description: 'Say a category, a product number or "check out". The store keeps listening while the mic is on.',
+      buttonText: 'See how it works',
       buttonLink: '/#voice-guide'
     },
     {
       id: 2,
       image: '/home-assets/1000064773.jpg',
-      title: 'Accessibility First',
-      subtitle: 'For Everyone',
-      description: 'Designed for those who can\'t use their hands. Navigate, search, and purchase using only your voice.',
-      buttonText: 'Learn More',
+      title: 'Shopping that needs no hands',
+      subtitle: 'Accessible by design',
+      description: 'Search, open products and place an order with your voice alone.',
+      buttonText: 'See how it works',
       buttonLink: '/#voice-guide'
     },
     {
       id: 3,
       image: '/home-assets/1000064774.jpg',
-      title: 'Work Faster & Smarter',
-      subtitle: 'Voice Commands',
-      description: 'Speed up your shopping experience. Say what you need and let our AI handle the rest.',
-      buttonText: 'Start Shopping',
+      title: 'Say the number on the card',
+      subtitle: 'Item three, add',
+      description: 'Every product has a number. Say "item three" to open it and "add" to put it in your cart.',
+      buttonText: 'Browse products',
       buttonLink: '/#shop-products'
     },
     {
       id: 4,
       image: '/home-assets/1000064778.jpg',
-      title: 'Inclusive Technology',
-      subtitle: 'Empowering All Users',
-      description: 'Breaking barriers with voice-controlled e-commerce. Shopping made accessible for every ability.',
-      buttonText: 'Explore Features',
+      title: 'From cart to order by voice',
+      subtitle: 'Shopping, check out',
+      description: 'Say "shopping" to open your cart and "check out" to place the order.',
+      buttonText: 'See how it works',
       buttonLink: '/#voice-guide'
     },
     {
       id: 5,
       image: '/home-assets/1000064779.jpg',
-      title: 'Say It, Find It, Buy It',
-      subtitle: 'Voice Shopping Revolution',
-      description: 'Simply speak your needs and discover products instantly. The future of accessible shopping is here.',
-      buttonText: 'Voice Search Now',
+      title: 'Electronics, groceries and wearings',
+      subtitle: 'Three departments',
+      description: 'Say "electronics" or pick a category to jump straight to it.',
+      buttonText: 'Shop by category',
       buttonLink: '/#shop-categories'
     }
   ];

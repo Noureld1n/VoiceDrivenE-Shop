@@ -33,7 +33,7 @@ export const HighlightsStrip = () => (
 export const VoiceHowTo = () => (
   <section className="voice-howto" id="voice-guide">
     <div className="categories-header">
-      <h2>How Voice Shopping Works</h2>
+      <h2>How voice shopping works</h2>
       <p>Three steps, no hands needed</p>
     </div>
     <div className="voice-steps">

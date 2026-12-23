@@ -1,5 +1,5 @@
 import React from 'react';
-import { AiOutlineShoppingCart, AiOutlineLaptop, AiOutlineApple, AiOutlineHome } from 'react-icons/ai';
+import { AiOutlineShoppingCart, AiOutlineLaptop, AiOutlineApple } from 'react-icons/ai';
 import { api } from '../lib/client';
 import styles from '../styles/categories.module.css';
 
@@ -59,8 +59,8 @@ const Categories = ({ onCategoryClick, selectedCategoryId }) => {
   return (
     <div className="categories-section" id="shop-categories">
       <div className="categories-header">
-        <h2>Shop by Category</h2>
-        <p>Browse our voice-enabled product categories</p>
+        <h2>Shop by category</h2>
+        <p>Pick one or say its name</p>
       </div>
       <div className="categories-container">
         {categories.map((category) => (
@@ -77,7 +77,7 @@ const Categories = ({ onCategoryClick, selectedCategoryId }) => {
               <h3 className="category-name">{category.name}</h3>
               <p className="category-description">{category.description}</p>
               <div className="category-voice-hint">
-                Say "Show me {category.name.toLowerCase()}"
+                Say "{category.name.toLowerCase()}"
               </div>
             </div>
             <div className="category-arrow">→</div>
@@ -89,7 +89,7 @@ const Categories = ({ onCategoryClick, selectedCategoryId }) => {
           className={styles['clear-filter-btn']}
           onClick={() => handleCategorySelect(null, 'All Products')}
         >
-          <AiOutlineHome style={{ fontSize: '1.2rem' }} /> Show All Products
+          Show all products
         </button>
       </div>
     </div>
