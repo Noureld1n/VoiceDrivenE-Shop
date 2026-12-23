@@ -2017,7 +2017,7 @@ const SpeechController = () => {
           position: fixed;
           bottom: 40px;
           right: 40px;
-          z-index: 1000;
+          z-index: 2100; /* above the cart drawer (2000) */
         }
 
         .speech-indicator {
