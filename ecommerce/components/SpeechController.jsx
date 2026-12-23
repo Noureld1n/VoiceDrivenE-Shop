@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/router';
 import { useStateContext } from '../context/StateContext';
 import toast from 'react-hot-toast';
+import { AiOutlineAudio } from 'react-icons/ai';
 
 // Verbose logs are off by default: they ran on every recognised word and kept logged DOM nodes in memory.
 // To see them, run localStorage.setItem('voiceDebug', '1') in the browser console and reload.
@@ -1959,7 +1960,7 @@ const SpeechController = () => {
   return (
     <div className="speech-controller">
       <div className="speech-indicator">
-        <div className="microphone-icon">🎤</div>
+        <div className="microphone-icon" aria-label="Voice control is listening"><AiOutlineAudio /></div>
         {transcript && <div className="transcript">{transcript}</div>}
           {/* Review section indicator */}
         {reviewVoiceState.active && (
@@ -2027,11 +2028,17 @@ const SpeechController = () => {
           align-items: center;
           padding: 10px;
           border-radius: 50%;
-          background-color: rgba(255, 0, 0, 0.7);
-          box-shadow: 0 0 10px rgba(255, 0, 0, 0.5);
-          animation: pulse 1.5s infinite;
+          background-color: #d91f26;
+          color: #fff;
+          box-shadow: 0 4px 12px rgba(16, 24, 40, 0.24), 0 0 0 0 rgba(240, 45, 52, 0.35);
+          animation: pulse 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
         }.microphone-icon {
-          font-size: 36px;
+          display: flex;
+          width: 36px;
+          height: 36px;
+          align-items: center;
+          justify-content: center;
+          font-size: 26px;
         }        .transcript {
           position: absolute;
           bottom: 80px;
@@ -2110,9 +2117,11 @@ const SpeechController = () => {
         }
 
         @keyframes pulse {
-          0% { transform: scale(1); }
-          50% { transform: scale(1.1); }
-          100% { transform: scale(1); }
+          0% { box-shadow: 0 4px 12px rgba(16, 24, 40, 0.24), 0 0 0 0 rgba(240, 45, 52, 0.35); }
+          100% { box-shadow: 0 4px 12px rgba(16, 24, 40, 0.24), 0 0 0 14px rgba(240, 45, 52, 0); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .speech-indicator { animation: none; }
         }
       `}</style>
     </div>
