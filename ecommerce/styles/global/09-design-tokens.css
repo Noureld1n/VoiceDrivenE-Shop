@@ -11,24 +11,24 @@
   --accent-fill: #d91f26;        /* white text on it passes 4.5:1 */
   --accent-fill-hover: #bf1a20;
   --accent-ink: #c8161d;         /* accent used as text on light surfaces */
-  --page-bg: #f5f7fa;
-  --surface: #ffffff;
-  --surface-2: #f3f5f8;
-  --surface-3: #eceff4;
-  --border: rgba(17, 24, 39, 0.08);
-  --border-strong: rgba(17, 24, 39, 0.16);
+  --page-bg: #f6f2ea;            /* warm off-white */
+  --surface: #faf6ef;            /* cards: a lighter step of the same beige */
+  --surface-2: #efe8db;
+  --surface-3: #ebe4d7;
+  --border: rgba(58, 44, 24, 0.09);
+  --border-strong: rgba(58, 44, 24, 0.18);
   --text: #111827;
   --text-2: #4b5565;
   --text-muted: #6b7487;
   --heading: #324d67;
-  --chip-bg: #f3f5f8;
-  --bg-dot: rgba(50, 77, 103, 0.07);
+  --chip-bg: #f3eee4;
+  --bg-dot: rgba(92, 72, 40, 0.08);
   --echo-color: rgba(240, 45, 52, 0.22);
   --echo-color-far: rgba(50, 77, 103, 0.2);
   --surface-glass: var(--surface);
   --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05);
-  --shadow-md: 0 8px 24px rgba(16, 24, 40, 0.06);
-  --shadow-lg: 0 8px 24px rgba(16, 24, 40, 0.06);
+  --shadow-md: 0 8px 24px rgba(58, 44, 24, 0.08);
+  --shadow-lg: 0 8px 24px rgba(58, 44, 24, 0.08);
 }
 [data-theme='dark'] {
   --accent-ink: #ff5c61;
@@ -147,9 +147,11 @@ body::before { display: none; }
 .product-card {
   border: 1px solid var(--border);
   box-shadow: none;
-  transition: var(--t-ui);
+  transition: transform 0.5s ease, box-shadow 0.3s var(--ease), border-color 0.16s var(--ease);
 }
 .product-card:hover {
+  transform: scale(1.1);
+  z-index: 2;                    /* the grown card sits over its neighbours */
   border-color: var(--border-strong);
   box-shadow: var(--shadow-md);
 }
@@ -157,8 +159,10 @@ body::before { display: none; }
   border-radius: 0;
   background-color: var(--surface-2);
 }
-.product-card:hover .product-image,
-.product-card:hover .product-image-container { transform: none; }
+.product-card .product-image,
+.product-card .product-image-container { transition: transform 0.5s ease; }
+.product-card:hover .product-image { transform: scale(1.05); }
+.product-card:hover .product-image-container { transform: scale(1.02); }
 .product-card .product-image-container { background: var(--surface-2); }
 .product-card .product-category {
   margin: 14px 16px 0;
@@ -297,7 +301,8 @@ body::before { display: none; }
   box-shadow: none;
   padding: 20px;
 }
-.home-highlight:hover { transform: none; box-shadow: none; }
+.home-highlight { transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+.home-highlight:hover { transform: translateY(-8px); box-shadow: var(--shadow-lg); }
 .home-highlight-icon {
   width: 40px;
   height: 40px;
@@ -319,7 +324,8 @@ body::before { display: none; }
 
 /* voice steps: a real sequence, so the numbers stay, quieter */
 .voice-step { box-shadow: none; }
-.voice-step:hover { transform: none; box-shadow: none; }
+.voice-step { transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+.voice-step:hover { transform: translateY(-8px); box-shadow: var(--shadow-lg); }
 .voice-step-number {
   width: 36px;
   height: 36px;
@@ -347,7 +353,8 @@ body::before { display: none; }
   background-color: var(--surface);
   border: 1px solid var(--border);
 }
-.product-detail-image:hover { background-color: var(--surface); }
+.product-detail-image { transition: background-color 0.3s var(--ease); }
+.product-detail-image:hover { background-color: #f02d34; }
 .product-detail-image-container .image-container { justify-content: flex-start; }
 .small-images-container { gap: 8px; margin-top: 12px; }
 .small-image {
@@ -418,3 +425,17 @@ textarea:focus-visible {
   outline-offset: 2px;
 }
 
+
+/* restored hover motion: off for people who ask for less */
+@media (prefers-reduced-motion: reduce) {
+  .product-card,
+  .product-card .product-image,
+  .product-card .product-image-container,
+  .home-highlight,
+  .voice-step { transition: none; }
+  .product-card:hover,
+  .product-card:hover .product-image,
+  .product-card:hover .product-image-container,
+  .home-highlight:hover,
+  .voice-step:hover { transform: none; }
+}
